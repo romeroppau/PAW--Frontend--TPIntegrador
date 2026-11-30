@@ -94,6 +94,9 @@ a { color: var(--pino); text-underline-offset: 3px; }
 .boton-borde { background: transparent; color: var(--pino); border-color: var(--pino); }
 .boton-borde:hover { background: var(--menta); }
 .boton-peligro { background: var(--error); }
+/* Agenda: «Urgencia», al lado de «Nuevo turno» (devolución del 29/11). */
+.boton-urgencia { background: var(--error); }
+.boton-urgencia:hover { background: #8f1d17; }
 .boton[disabled] { opacity: .55; cursor: not-allowed; }
 
 /* Formularios */
@@ -422,6 +425,9 @@ form .boton + .boton { margin-left: .5rem; }
 /* Pedir turno (devolución del 29/11): los pasos, los días y los horarios como botones. */
 .pedir-turno { display: grid; gap: 1rem; }
 .pedir-turno .paso h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
+.elegir-dia { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1rem; margin-bottom: 1rem; }
+.elegir-dia .campo { margin: 0; }
+.elegir-dia .ayuda { padding-bottom: .7rem; }
 .dia-turnos { margin: 0 0 1.1rem; }
 .dia-turnos h3 { font-family: var(--fuente-texto); font-size: 1rem; font-weight: 600; color: var(--tinta-suave); margin: 0 0 .5rem; }
 .horarios { display: flex; flex-wrap: wrap; gap: .6rem; }
