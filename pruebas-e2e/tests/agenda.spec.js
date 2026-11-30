@@ -40,7 +40,9 @@ async function simularAgenda(page, turnosPorFecha) {
 test('un cliente no puede ver la agenda', async ({ page }) => {
   await simularSesion(page, { id: 2, nombre: 'Cliente', email: 'c@prueba.huellavet', rol: 'CLIENTE' });
   await page.goto('/panel/agenda.html');
-  await expect(page).toHaveURL(/\/login\/login\.html$/);
+  await expect(page).toHaveURL(/\/panel\/agenda\.html$/);
+  await expect(page.locator('main')).toContainText('No tenés permiso para ver esto');
+  await expect(page.getByRole('link', { name: 'Volver al panel' })).toHaveAttribute('href', '/paneles/panel-cliente.html');
 });
 
 test('muestra los turnos de hoy con su estado y las acciones que corresponden', async ({ page }) => {
@@ -253,4 +255,19 @@ test('hoy, una hora que ya pasó no se puede elegir', async ({ page }) => {
   await page.getByRole('button', { name: 'Guardar turno' }).click();
   await expect(page.locator('#estado')).toContainText('Turno cargado: Firulais');
   expect(cuerpos).toHaveLength(1);
+});
+
+test('el botón "Atender" aparece solo en los turnos de hoy', async ({ page }) => {
+  await simularSesion(page, VETERINARIO);
+  const deManiana = turno(201, '10:00', 'Michi', 'PROGRAMADO', { fecha: MANIANA });
+  await simularAgenda(page, { [HOY]: TURNOS_HOY, [MANIANA]: [deManiana] });
+
+  await page.goto('/panel/agenda.html');
+  await expect(page.locator('tr[data-id="101"]').getByRole('link', { name: /Atender a Firulais/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Día siguiente' }).click();
+  const filaManiana = page.locator('tr[data-id="201"]');
+  await expect(filaManiana).toContainText('Programado');
+  await expect(filaManiana.getByRole('link', { name: /Atender/ })).toHaveCount(0);
+  await expect(filaManiana.getByRole('button', { name: /Reprogramar/ })).toBeVisible();
 });
