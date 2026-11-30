@@ -44,13 +44,35 @@ export async function cargarUsuario() {
   return usuario;
 }
 
+const PANEL = {
+  CLIENTE: '/paneles/panel-cliente.html',
+  RESCATISTA: '/paneles/panel-rescatista.html',
+  VETERINARIO: '/paneles/panel-administrador.html',
+};
+
+/**
+ * Muestra el aviso de falta de permiso (403) dentro de <main> sin mandar al login,
+ * con un enlace para volver al panel del rol actual.
+ */
+export function mostrarSinPermiso(u = usuario) {
+  const main = document.querySelector('main');
+  if (!main) return;
+  const cont = el('div', '', { class: 'contenedor' });
+  const pBoton = el('p', '');
+  pBoton.append(el('a', 'Volver al panel', { href: PANEL[u?.rol] ?? '/index.html', class: 'boton' }));
+  cont.append(
+    el('h1', 'No tenés permiso para ver esto'),
+    el('p', 'Tu cuenta no tiene permisos para acceder a esta sección.'),
+    pBoton
+  );
+  main.replaceChildren(cont);
+  main.hidden = false;
+}
+
 /**
  * Guardia de acceso para páginas que solo deben ver ciertos roles.
- * Espera a conocer la sesión; si no hay usuario o su rol no está permitido, redirige a login y corta
- * la ejecución del módulo que la llamó (lanza un error, así el resto del archivo no corre).
- * location.replace evita que la página protegida quede en el historial del navegador.
- *
- * Es solo comodidad de interfaz: la autorización real la hace el backend (responde 403).
+ * Si no hay sesión (401), redirige a login. Si hay sesión pero el rol no está permitido (403),
+ * muestra "No tenés permiso para ver esto" con un botón para volver al panel.
  *
  * Uso:  await exigirRol('VETERINARIO');
  *       await exigirRol(['CLIENTE', 'VETERINARIO']);   // páginas compartidas (cliente/*.html)
@@ -60,8 +82,12 @@ export async function cargarUsuario() {
 export async function exigirRol(roles) {
   const permitidos = Array.isArray(roles) ? roles : [roles];
   const u = await sesion;
-  if (!u || !permitidos.includes(u.rol)) {
+  if (!u) {
     location.replace('/login/login.html');
+    throw new Error('Acceso denegado');
+  }
+  if (!permitidos.includes(u.rol)) {
+    mostrarSinPermiso(u);
     throw new Error('Acceso denegado');
   }
   return u;

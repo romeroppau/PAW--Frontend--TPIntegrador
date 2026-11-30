@@ -41,7 +41,9 @@ async function simularApi(page) {
 test('un rescatista no puede ver el calendario', async ({ page }) => {
   await simularSesion(page, { id: 104, nombre: 'Rescatista', email: 'r@prueba.huellavet', rol: 'RESCATISTA' });
   await page.goto('/cliente/calendario.html');
-  await expect(page).toHaveURL(/\/login\/login\.html$/);
+  await expect(page).toHaveURL(/\/cliente\/calendario\.html$/);
+  await expect(page.locator('main')).toContainText('No tenés permiso para ver esto');
+  await expect(page.getByRole('link', { name: 'Volver al panel' })).toHaveAttribute('href', '/paneles/panel-rescatista.html');
 });
 
 test('sin mascota en la URL, se elige de la lista y se ve su calendario sin recargar', async ({ page }) => {
