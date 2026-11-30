@@ -39,11 +39,17 @@ export function celdaMotivo(m, nombreItem) {
       'aria-label': `${texto}: ver la consulta donde se usó ${nombreItem}`
     }));
   } else if (m.compra) {
-    td.append(el('a', texto, {
-      href: '/tienda/factura.html?numero=' + encodeURIComponent(m.compra),
-      'aria-label': `${texto}: ver la factura de la compra ${m.compra}`
-    }));
-    td.append(el('span', m.compra, { class: 'ayuda' }));
+    // A la factura, solo si la compra la tiene (pagada): la salida se registra al comprar, antes del
+    // pago (devolución del 29/11). Sin factura, el motivo y el número, sin enlace.
+    if (m.compra_tiene_factura) {
+      td.append(el('a', texto, {
+        href: '/tienda/factura.html?numero=' + encodeURIComponent(m.compra),
+        'aria-label': `${texto}: ver la factura de la compra ${m.compra}`
+      }));
+    } else {
+      td.append(texto);
+    }
+    td.append(el('span', m.compra + (m.compra_tiene_factura ? '' : ' (sin factura)'), { class: 'ayuda' }));
   } else {
     td.textContent = texto;
   }
