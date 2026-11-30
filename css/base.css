@@ -325,6 +325,10 @@ form .boton + .boton { margin-left: .5rem; }
 .foto-mascota { width: 120px; height: 120px; object-fit: cover; border-radius: var(--radio); }
 .campo .casilla { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
 .campo .casilla input { width: auto; margin: 0; padding: 0; accent-color: var(--pino); }
+/* Configuración → Días que se atiende: una casilla por día. */
+.dias-semana { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; }
+.dias-semana .casilla { font-weight: 500; }
+.parametro .nombre-parametro { font-weight: 700; margin: 0 0 .35rem; }
 /* Agenda (25/11): los motivos del turno y las vacunas que se dan, en casillas. */
 .campo-motivos { border: 0; padding: 0; margin-inline: 0; }
 .campo-motivos legend { font-weight: 700; margin-bottom: .35rem; padding: 0; }

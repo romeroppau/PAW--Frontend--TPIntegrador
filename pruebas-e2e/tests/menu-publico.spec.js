@@ -44,7 +44,7 @@ test('la portada tiene la sección Contactanos, con el horario configurado y el 
   await expect(contacto.getByRole('heading', { name: 'Contactanos' })).toBeVisible();
   await expect(contacto).toContainText('Av. San Martín 1450, Luján');
   await expect(contacto.getByRole('link', { name: '11 3901-0486' })).toHaveAttribute('href', 'tel:+541139010486');
-  await expect(page.locator('#horario-atencion')).toHaveText('De 09:30 a 18:00');
+  await expect(page.locator('#horario-atencion')).toHaveText('De lunes a sábado, de 09:30 a 18:00');
   await expect(contacto.getByRole('link', { name: 'Escribinos por WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
   await expect(contacto.locator('iframe')).toHaveAttribute('title', 'Mapa: HuellaVet, Av. San Martín 1450, Luján');
 
