@@ -66,7 +66,9 @@ $form.addEventListener('submit', async (evento) => {
     location.href = '/resenas/resenas.html?publicada=1';
   } catch (error) {
     mostrar(error?.datos?.campos ?? {},
-      error?.estado === 400 ? '' : 'No se pudo publicar la reseña. Probá de nuevo en un momento.');
+      error?.estado === 400 ? ''
+        : error?.estado === 409 ? (error?.datos?.error ?? 'Ya dejaste tu reseña de este mes. Si querés cambiarla, borrala y escribí otra.')
+        : 'No se pudo publicar la reseña. Probá de nuevo en un momento.');
     boton.disabled = false;
   }
 });
