@@ -3,8 +3,9 @@
  *
  * El cliente elige su mascota, los motivos (las vacunas y desparasitaciones, de las que su calendario
  * tiene sin dar) y un horario libre. Los horarios los calcula Pacientes con la duración de los motivos,
- * los días y el horario que configuró la veterinaria y los turnos que ya hay (DECISIONES.md, sección 1):
- * se muestran día por día, como botones, de a 7 días con «Ver más días».
+ * los días y el horario que configuró la veterinaria y los turnos que ya hay (DECISIONES.md, sección 1).
+ * El cliente elige primero el día (un calendario) y recién ahí se piden los horarios de ese día; o pide
+ * «los turnos más próximos»: los días con horarios desde hoy, de a 7 días con «Ver más días».
  *
  * API (contrato-mascotas-turnos.md de Pacientes):
  *   GET  /api/pacientes/mascotas                              → sus mascotas
@@ -16,9 +17,10 @@
 import { api } from './api.js';
 import { exigirRol } from './auth.js';
 import { el } from './ui.js';
-import { MOTIVOS_TURNO } from './etiquetas.js';
-import { dinero, textoPrecio } from './precio-turno.js';
-import { hoyArgentina } from './rango-fechas.js';
+import { MOTIVOS_TURNO, textoEstadoTurno } from './etiquetas.js';
+import { textoPrecio } from './precio-turno.js';
+import { diaArgentina, hoyArgentina } from './rango-fechas.js';
+import { horarioDeAtencion, textoDias } from './horario.js';
 
 await exigirRol('CLIENTE');
 
@@ -45,6 +47,11 @@ let calendario = null;          // el de la mascota elegida (para vacunas y desp
 let elegido = null;             // { fecha, hora, precio }
 let siguiente = null;           // desde dónde pedir más días
 let pedido = 0;                 // para ignorar respuestas viejas
+let modo = null;                // 'dia' (un día elegido) o 'proximos'; null hasta que elige
+const inputDia = form.elements.dia;
+inputDia.min = hoyArgentina();
+inputDia.max = diaArgentina(60);   // hasta 60 días adelante (DECISIONES.md, sección 1)
+const horario = horarioDeAtencion();   // para decir qué días se atiende
 
 /* ---------- Mascota ---------- */
 
@@ -157,33 +164,68 @@ function limpiarHorarios(texto = '') {
   $resumen.hidden = true;
 }
 
+// Vuelve a buscar con lo que esté elegido: el día, o los más próximos. Sin motivos, nada.
 async function buscarHorarios() {
   const motivos = motivosParaEnviar();
   if (!motivos) {
     limpiarHorarios('Elegí para qué es el turno (y, si es una vacunación o desparasitación, cuál) para ver los horarios libres.');
     return;
   }
-  limpiarHorarios('Buscando horarios libres…');
-  await pedirDias(hoyArgentina(), true);
+  if (modo === 'dia' && inputDia.value) {
+    await horariosDelDia(inputDia.value);
+  } else if (modo === 'proximos') {
+    limpiarHorarios('Buscando horarios libres…');
+    await pedirDias(hoyArgentina(), true);
+  } else {
+    limpiarHorarios('Elegí un día para ver sus horarios libres, o mirá los turnos más próximos.');
+  }
 }
 
-async function pedirDias(desde, deCero) {
+// Los horarios de un solo día. Si ese día no se atiende o ya no queda lugar, lo dice.
+async function horariosDelDia(fecha) {
+  if (fecha < inputDia.min || fecha > inputDia.max) {
+    limpiarHorarios(`Elegí un día entre hoy y el ${fechaCorta(inputDia.max)}.`);
+    return;
+  }
+  limpiarHorarios('Buscando horarios libres…');
+  const { dias } = await horario;
+  const diaSemana = new Date(fecha + 'T12:00:00Z').getUTCDay() || 7;   // 1 = lunes … 7 = domingo
+  if (dias && !dias.includes(diaSemana)) {
+    limpiarHorarios(`Ese día no se atiende: los turnos son ${textoDias(dias)}. Elegí otro día.`);
+    return;
+  }
+  // Si mientras tanto cambió el motivo o el día, esta respuesta ya no vale: no se dice nada.
+  if (!(await pedirDias(fecha, true, 1))) return;
+  if (!$dias.querySelector('.dia-turnos')) {
+    limpiarHorarios(`No quedan horarios libres el ${diaLargo(fecha).toLowerCase()}: elegí otro día o mirá los turnos más próximos.`);
+  }
+  $masDias.hidden = true;
+}
+
+inputDia.addEventListener('change', () => { modo = 'dia'; buscarHorarios(); });
+document.getElementById('mas-proximos').addEventListener('click', () => { modo = 'proximos'; inputDia.value = ''; buscarHorarios(); });
+
+// Devuelve false si llegó otra búsqueda después (cambió el motivo, la vacuna o el día): la respuesta
+// vieja no se pinta, así los horarios siempre son los de la duración de los motivos marcados.
+async function pedirDias(desde, deCero, dias = 7) {
   const yo = ++pedido;
   const codigos = motivosParaEnviar().map((m) => m.motivo).join(',');
   try {
-    const r = await api(`/api/pacientes/turnos/disponibles?desde=${desde}&dias=7&motivos=${encodeURIComponent(codigos)}`);
-    if (yo !== pedido) return;
+    const r = await api(`/api/pacientes/turnos/disponibles?desde=${desde}&dias=${dias}&motivos=${encodeURIComponent(codigos)}`);
+    if (yo !== pedido) return false;
     if (deCero) $dias.replaceChildren();
     document.getElementById('duracion').textContent = `El turno dura ${r.duracion} minutos.`;
     $dias.append(...r.dias.map(dia));
     siguiente = r.siguiente;
     $masDias.hidden = !siguiente;
-    if (!$dias.querySelector('.dia-turnos')) {
+    if (!$dias.querySelector('.dia-turnos') && dias > 1) {
       $dias.replaceChildren(el('p', siguiente ? 'No hay horarios libres en estos días.' : 'No hay horarios libres en los próximos 60 días.', { class: 'ayuda' }));
     }
+    return true;
   } catch (e) {
-    if (yo !== pedido) return;
+    if (yo !== pedido) return false;
     $dias.replaceChildren(el('p', e.datos?.error ?? 'No se pudieron cargar los horarios. Probá de nuevo en un momento.', { class: 'campo-error' }));
+    return false;
   }
 }
 
@@ -206,6 +248,9 @@ $masDias.addEventListener('click', () => { if (siguiente) pedirDias(siguiente, f
 
 /* ---------- Confirmar ---------- */
 
+let filasDelTurno = [];   // [título, valor] del horario elegido: el resumen y, al confirmar, «¡Listo!»
+const detalle = (filas) => filas.filter(([, v]) => v).flatMap(([t, v]) => [el('dt', t), el('dd', v)]);
+
 function elegir(turno, boton) {
   elegido = turno;
   $dias.querySelectorAll('.horario').forEach((b) => b.setAttribute('aria-pressed', String(b === boton)));
@@ -214,13 +259,13 @@ function elegir(turno, boton) {
     const p = calendario.plan.find((x) => x.id === m.plan_sanitario_id);
     return `${MOTIVOS_TURNO[m.motivo]}: ${p?.nombre ?? ''}`;
   });
-  const filas = [
+  filasDelTurno = [
     ['Mascota', selectMascota.selectedOptions[0].textContent],
     ['Para', motivos.join(' · ')],
     ['Cuándo', `${diaLargo(turno.fecha, true)} a las ${turno.hora}`],
     ['Precio de la consulta', turno.precio ? textoPrecio(turno.precio) : ''],
   ];
-  document.getElementById('detalle-turno').replaceChildren(...filas.filter(([, v]) => v).flatMap(([t, v]) => [el('dt', t), el('dd', v)]));
+  document.getElementById('detalle-turno').replaceChildren(...detalle(filasDelTurno));
   $resumen.hidden = false;
   $resumen.scrollIntoView({ block: 'nearest' });
 }
@@ -235,10 +280,17 @@ form.addEventListener('submit', async (ev) => {
       metodo: 'POST',
       cuerpo: { mascota_id: Number(selectMascota.value), fecha: elegido.fecha, hora: elegido.hora, motivos: motivosParaEnviar() },
     });
+    // Confirmado: queda solo «¡Listo!» con el detalle y los dos botones.
     form.hidden = true;
+    for (const id of ['titulo', 'volver', 'estado']) document.getElementById(id).hidden = true;
+    // El estado es el que devolvió Pacientes: Programado, como todo turno que todavía no se atendió.
     document.getElementById('texto-listo').textContent =
-      `${turno.mascota.nombre} tiene turno el ${diaLargo(turno.fecha, true).toLowerCase()} a las ${turno.hora}`
-      + (turno.precio ? ` (consulta: ${dinero(turno.precio.final)})` : '') + '. Te llega el aviso por WhatsApp.';
+      `El turno de ${turno.mascota.nombre} quedó ${textoEstadoTurno(turno.estado).toLowerCase()}. Te llega el aviso por WhatsApp.`;
+    const insignia = el('dd');
+    insignia.append(el('span', textoEstadoTurno(turno.estado), { class: 'insignia' }));
+    document.getElementById('detalle-listo').replaceChildren(
+      ...detalle(filasDelTurno.map(([t, v]) => (t === 'Cuándo' ? [t, `${diaLargo(turno.fecha, true)} a las ${turno.hora}`] : [t, v]))),
+      el('dt', 'Estado'), insignia);
     document.getElementById('listo').hidden = false;
   } catch (e) {
     // 409: otro lo sacó mientras tanto; 400: alguna regla (por ejemplo, la anticipación). El aviso va
@@ -257,6 +309,7 @@ form.addEventListener('submit', async (ev) => {
 
 document.getElementById('otro-turno').addEventListener('click', () => {
   document.getElementById('listo').hidden = true;
+  for (const id of ['titulo', 'volver', 'estado']) document.getElementById(id).hidden = false;
   form.hidden = false;
   buscarHorarios();
 });

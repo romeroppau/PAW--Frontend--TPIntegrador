@@ -22,10 +22,8 @@
   <script src="/js/layout.js"></script>
   <main id="contenido" class="seccion" hidden>
     <div class="contenedor">
-      <p><a href="/paneles/panel-cliente.html">&larr; Volver a mi panel</a></p>
-      <h1>Pedir turno</h1>
-      <p>Elegí tu mascota, para qué es el turno y un horario libre. Si es una urgencia, no pidas turno: llamanos o escribinos por
-        <a href="https://wa.me/5491139010486?text=Hola%2C%20tengo%20una%20urgencia" data-contacto-enlace="whatsapp" data-whatsapp-texto="Hola, tengo una urgencia" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
+      <p id="volver"><a href="/paneles/panel-cliente.html">&larr; Volver a mi panel</a></p>
+      <h1 id="titulo">Pedir turno</h1>
       <p class="estado" id="estado" role="status"></p>
 
       <form id="form-turno" class="pedir-turno" novalidate hidden>
@@ -61,6 +59,14 @@
 
         <section class="tarjeta paso" aria-labelledby="titulo-horarios">
           <h2 id="titulo-horarios">3. Día y horario</h2>
+          <div class="elegir-dia">
+            <div class="campo">
+              <label for="dia">¿Qué día?</label>
+              <input id="dia" name="dia" type="date">
+            </div>
+            <span class="ayuda">o</span>
+            <button type="button" class="boton boton-borde" id="mas-proximos">Ver los turnos más próximos</button>
+          </div>
           <p class="ayuda" id="duracion"></p>
           <p class="mensaje mensaje-error" id="error-horarios" role="alert" hidden></p>
           <div id="dias"></div>
@@ -77,6 +83,7 @@
       <section class="tarjeta" id="listo" hidden>
         <h2>¡Listo!</h2>
         <p id="texto-listo"></p>
+        <dl class="resumen-turno" id="detalle-listo"></dl>
         <p><a class="boton" href="/cliente/turnos.html">Ver mis turnos</a>
           <button type="button" class="boton boton-borde" id="otro-turno">Pedir otro turno</button></p>
       </section>

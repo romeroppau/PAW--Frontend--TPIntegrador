@@ -18,8 +18,9 @@ const PLAN = [
 const evento = (id, planId, nombre, fecha, extra = {}) => ({ id, tipo: 'VACUNA', nombre, plan_sanitario_id: planId, fecha_programada: fecha, fecha_aplicada: null, en_consulta: false, turno: null, estado: 'PENDIENTE', ...extra });
 const precio = (descuento = null) => ({ base: 15000, descuento, final: descuento ? 15000 * (100 - descuento) / 100 : 15000 });
 
-async function simular(page, { eventos = [evento(50, 10, 'Antirrábica', dia(5), { estado: 'PROXIMO' })], alPedir } = {}) {
+async function simular(page, { eventos = [evento(50, 10, 'Antirrábica', dia(5), { estado: 'PROXIMO' })], alPedir, dias = [1, 2, 3, 4, 5, 6, 7] } = {}) {
   await simularSesion(page, CLIENTE);
+  await page.route('**/api/pacientes/horario', (route) => responderJson(route, { dias, apertura: '08:00', cierre: '20:00', franjas: [{ apertura: '08:00', cierre: '20:00' }] }));
   await page.route('**/api/pacientes/mascotas', (route) => responderJson(route, { mascotas: [{ id: 102, nombre: 'Michi', especie: 'GATO' }] }));
   await page.route('**/api/pacientes/mascotas/102/calendario-sanitario', (route) => responderJson(route, {
     mascota: { id: 102, nombre: 'Michi', especie: 'GATO' }, vacunas_al_dia: true, eventos, plan: PLAN,
@@ -29,6 +30,13 @@ async function simular(page, { eventos = [evento(50, 10, 'Antirrábica', dia(5),
     const q = new URL(route.request().url()).searchParams;
     consultas.push({ desde: q.get('desde'), motivos: q.get('motivos') });
     const duracion = q.get('motivos').split(',').reduce((s, m) => s + ({ CONSULTA: 20, VACUNACION: 15, CONTROL: 20, CASTRACION: 60 }[m] ?? 20), 0);
+    if (q.get('dias') === '1') {
+      // Un día elegido: el de pasado mañana no tiene lugar; los demás, dos horarios.
+      const fecha = q.get('desde');
+      return responderJson(route, { duracion, desde: fecha, hasta: fecha, siguiente: null, dias: fecha === dia(2) ? [] : [
+        { fecha, horarios: [{ hora: '09:00', precio: precio() }, { hora: '09:20', precio: precio(15) }] },
+      ] });
+    }
     if (q.get('desde') === HOY) {
       return responderJson(route, { duracion, desde: HOY, hasta: dia(6), siguiente: dia(7), dias: [
         { fecha: dia(1), horarios: [{ hora: '13:20', precio: precio() }, { hora: '14:15', precio: precio() }] },
@@ -57,7 +65,10 @@ test('pide un turno: motivos, la vacuna del calendario, los días con sus horari
   const { consultas, pedidos } = await simular(page);
   await page.goto('/cliente/pedir-turno.html');
 
-  // Arranca con consulta general: los horarios ya aparecen, día por día.
+  // Arranca con consulta general, sin horarios: primero hay que elegir el día o pedir los más próximos.
+  await expect(page.locator('#dias')).toHaveText('Elegí un día para ver sus horarios libres, o mirá los turnos más próximos.');
+  expect(consultas).toEqual([]);
+  await page.getByRole('button', { name: 'Ver los turnos más próximos' }).click();
   await expect(page.locator('#duracion')).toHaveText('El turno dura 20 minutos.');
   await expect(page.locator('.dia-turnos h3')).toHaveText([diaLargo(dia(1)), diaLargo(dia(3))]);
   await expect(page.getByRole('button', { name: `${diaLargo(dia(3))} a las 10:45` })).toContainText('10 % off');
@@ -80,8 +91,70 @@ test('pide un turno: motivos, la vacuna del calendario, los días con sus horari
   await expect(page.getByRole('button', { name: `${diaLargo(dia(1))} a las 13:20` })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#detalle-turno')).toContainText('Consulta · Vacunación: Antirrábica');
   await page.getByRole('button', { name: 'Confirmar turno' }).click();
-  await expect(page.locator('#listo')).toContainText('Michi tiene turno el');
+  // «¡Listo!» con el detalle y el estado: Programado, como todo turno que todavía no se atendió.
+  await expect(page.locator('#texto-listo')).toHaveText('El turno de Michi quedó programado. Te llega el aviso por WhatsApp.');
+  await expect(page.locator('#detalle-listo')).toContainText('Consulta · Vacunación: Antirrábica');
+  await expect(page.locator('#detalle-listo')).toContainText(`${diaLargo(dia(1))} de `);
+  await expect(page.locator('#detalle-listo dd .insignia')).toHaveText('Programado');
+  await expect(page.locator('#titulo')).toBeHidden();
   expect(pedidos).toEqual([{ mascota_id: 102, fecha: dia(1), hora: '13:20', motivos: [{ motivo: 'CONSULTA' }, { motivo: 'VACUNACION', plan_sanitario_id: 10 }] }]);
+});
+
+test('elige el día en el calendario y recién ahí ve sus horarios; si no hay lugar o no se atiende, lo dice', async ({ page }) => {
+  const { consultas, pedidos } = await simular(page, { dias: [1, 2, 3, 4, 5, 6] });
+  await page.goto('/cliente/pedir-turno.html');
+  await expect(page.getByLabel('¿Qué día?')).toHaveAttribute('min', HOY);
+
+  await page.getByLabel('¿Qué día?').fill(dia(1));
+  await expect(page.locator('.dia-turnos h3')).toHaveText([diaLargo(dia(1))]);
+  await expect(page.getByRole('button', { name: `${diaLargo(dia(1))} a las 09:20` })).toContainText('15 % off');
+  expect(consultas.at(-1)).toEqual({ desde: dia(1), motivos: 'CONSULTA' });
+  await expect(page.getByRole('button', { name: 'Ver más días' })).toBeHidden();
+
+  // Pasado mañana no quedan horarios.
+  await page.getByLabel('¿Qué día?').fill(dia(2));
+  await expect(page.locator('#dias')).toContainText('No quedan horarios libres el ');
+  await expect(page.locator('#dias')).toContainText('elegí otro día o mirá los turnos más próximos.');
+
+  // El próximo domingo no se atiende (de lunes a sábado): ni se piden horarios.
+  const domingo = [...Array(8).keys()].map((n) => dia(n + 1)).find((f) => new Date(f + 'T12:00:00Z').getUTCDay() === 0);
+  const antes = consultas.length;
+  await page.getByLabel('¿Qué día?').fill(domingo);
+  await expect(page.locator('#dias')).toHaveText('Ese día no se atiende: los turnos son de lunes a sábado. Elegí otro día.');
+  expect(consultas.length).toBe(antes);
+
+  // Vuelve a un día con lugar y pide el turno.
+  await page.getByLabel('¿Qué día?').fill(dia(1));
+  await page.getByRole('button', { name: `${diaLargo(dia(1))} a las 09:00` }).click();
+  await page.getByRole('button', { name: 'Confirmar turno' }).click();
+  await expect(page.locator('#listo')).toBeVisible();
+  expect(pedidos.at(-1)).toMatchObject({ fecha: dia(1), hora: '09:00' });
+});
+
+test('los horarios son siempre los de los motivos marcados: una respuesta vieja no se pinta', async ({ page }) => {
+  const { pedidos } = await simular(page);
+  // Los horarios de la consulta sola tardan; los de consulta + castración (80 minutos) llegan enseguida.
+  await page.route(/\/api\/pacientes\/turnos\/disponibles\?/, async (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    if (q.get('motivos') === 'CONSULTA') {
+      await new Promise((r) => setTimeout(r, 800));
+      return responderJson(route, { duracion: 20, desde: q.get('desde'), hasta: q.get('desde'), siguiente: null, dias: [] });
+    }
+    return responderJson(route, { duracion: 80, desde: q.get('desde'), hasta: q.get('desde'), siguiente: null, dias: [
+      { fecha: q.get('desde'), horarios: [{ hora: '09:00', precio: precio() }] },
+    ] });
+  });
+  await page.goto('/cliente/pedir-turno.html');
+  await page.getByLabel('¿Qué día?').fill(dia(1));
+  await page.getByLabel('Castración').check();
+  await expect(page.locator('#duracion')).toHaveText('El turno dura 80 minutos.');
+  await page.waitForTimeout(1000);   // llega la respuesta vieja (la de la consulta sola)
+  await expect(page.locator('#duracion')).toHaveText('El turno dura 80 minutos.');
+  await expect(page.locator('#dias')).not.toContainText('No quedan horarios');
+  await page.getByRole('button', { name: `${diaLargo(dia(1))} a las 09:00` }).click();
+  await page.getByRole('button', { name: 'Confirmar turno' }).click();
+  await expect(page.locator('#listo')).toBeVisible();
+  expect(pedidos.at(-1).motivos).toEqual([{ motivo: 'CONSULTA' }, { motivo: 'CASTRACION' }]);
 });
 
 test('sin calendario cargado, no se puede pedir una vacuna', async ({ page }) => {
@@ -97,6 +170,7 @@ test('si otro sacó el horario mientras tanto, avisa arriba y vuelve a mostrar l
     alPedir: (route) => responderJson(route, { error: 'Ese horario ya no está libre: elegí otro', campos: { hora: 'Ese horario ya no está libre: elegí otro' } }, 409),
   });
   await page.goto('/cliente/pedir-turno.html');
+  await page.getByRole('button', { name: 'Ver los turnos más próximos' }).click();
   await page.getByRole('button', { name: `${diaLargo(dia(1))} a las 14:15` }).click();
   const antes = consultas.length;
   await page.getByRole('button', { name: 'Confirmar turno' }).click();
