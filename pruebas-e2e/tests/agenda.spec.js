@@ -95,6 +95,25 @@ test('si el servidor rechaza el cambio, el error se ve en la fila', async ({ pag
   await expect(page.locator('tr[data-id="101"]')).toContainText('Programado');
 });
 
+// Devolución del 29/11 (DECISIONES.md, sección 2): solo se atienden los turnos de hoy.
+test('solo se atienden los turnos de hoy: mañana no hay "Atender", y la consulta de otro día muestra el motivo', async ({ page }) => {
+  await simularSesion(page, VETERINARIO);
+  await simularAgenda(page, { [MANIANA]: [turno(120, '10:00', 'Rocco', 'PROGRAMADO', { fecha: MANIANA })] });
+
+  await page.goto('/panel/agenda.html?fecha=' + MANIANA);
+  const fila = page.locator('tr[data-id="120"]');
+  await expect(fila).toContainText('Programado');
+  await expect(fila.getByRole('link', { name: /Atender/ })).toHaveCount(0);
+  await expect(fila.getByRole('button', { name: /Reprogramar/ })).toBeVisible();
+  await expect(fila.getByRole('button', { name: /Cancelar/ })).toBeVisible();
+
+  // Si se abre igual la consulta de ese turno, el servidor no la inicia y la pantalla dice por qué.
+  await page.route('**/api/pacientes/turnos/120/atencion', (route) =>
+    responderJson(route, { error: 'Solo se atienden los turnos de hoy: este es del 01/12/2026', campos: {} }, 409));
+  await page.goto('/panel/consulta.html?turno=120');
+  await expect(page.locator('#estado')).toHaveText('Solo se atienden los turnos de hoy: este es del 01/12/2026');
+});
+
 test('"Siguiente" trae los turnos de mañana sin recargar y deja la fecha en la URL', async ({ page }) => {
   await simularSesion(page, VETERINARIO);
   const pedidas = await simularAgenda(page, { [HOY]: TURNOS_HOY, [MANIANA]: [] });
