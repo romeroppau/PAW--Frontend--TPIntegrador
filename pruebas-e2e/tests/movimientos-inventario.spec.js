@@ -12,7 +12,7 @@ const PRODUCTOS = [
 ];
 
 const MOV_PRODUCTOS = [
-  { id: 3, fecha: '2026-11-20 10:30:00', tipo: 'SALIDA', motivo: 'VENTA', cantidad: 2, producto_id: 7, producto: 'Collar reflectivo', usuario: null, consulta_id: null, compra: 'V-000123' },
+  { id: 3, fecha: '2026-11-20 10:30:00', tipo: 'SALIDA', motivo: 'VENTA', cantidad: 2, producto_id: 7, producto: 'Collar reflectivo', usuario: null, consulta_id: null, compra: 'V-000123', compra_tiene_factura: true },
   { id: 2, fecha: '2026-11-18 16:00:00', tipo: 'SALIDA', motivo: 'CONSULTA', cantidad: 1, producto_id: 8, producto: 'Antipulgas gatos', usuario: 'Vet', consulta_id: 57, compra: null },
   { id: 1, fecha: '2026-11-10 09:00:00', tipo: 'ENTRADA', motivo: 'CARGA_VETERINARIO', cantidad: 20, producto_id: 7, producto: 'Collar reflectivo', usuario: 'Vet', consulta_id: null, compra: null },
 ];
@@ -123,6 +123,20 @@ test('el menú de la veterinaria separa Productos, Insumos, Tienda y Reportes', 
     await expect(page.locator(`a[href="${href}"]`, { hasText: texto }).first()).toBeAttached();
   }
   await expect(page.locator('a[href^="/panel/reportes.html#stock"]')).toHaveCount(0);
+});
+
+// Devolución del 29/11: la salida de una venta se registra al comprar, antes del pago. Sin factura, sin enlace.
+test('una compra sin factura (sin pagar o cancelada) no enlaza a la factura', async ({ page }) => {
+  await simularSesion(page, VETERINARIO);
+  await page.route('**/api/inventario/productos', (route) => responderJson(route, { datos: PRODUCTOS, limite_stock_bajo: 10 }));
+  await page.route(/\/api\/inventario\/productos\/movimientos(\?.*)?$/, (route) => responderJson(route, { datos: [
+    { id: 9, fecha: '2026-11-21 11:00:00', tipo: 'SALIDA', motivo: 'VENTA', cantidad: 1, producto_id: 7, producto: 'Collar reflectivo', usuario: null, consulta_id: null, compra: 'V-000124', compra_tiene_factura: false },
+  ] }));
+
+  await page.goto('/panel/productos-movimientos.html?producto=7');
+  await expect(page.locator('#filas tr')).toHaveCount(1);
+  await expect(page.locator('#filas')).toContainText('V-000124 (sin factura)');
+  await expect(page.locator('#filas a[href*="factura"]')).toHaveCount(0);
 });
 
 test('desde la factura de una venta se vuelve a los movimientos, con el mismo filtro', async ({ page }) => {
