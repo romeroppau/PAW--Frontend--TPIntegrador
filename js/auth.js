@@ -46,7 +46,8 @@ export async function cargarUsuario() {
 
 /**
  * Guardia de acceso para páginas que solo deben ver ciertos roles.
- * Espera a conocer la sesión; si no hay usuario o su rol no está permitido, redirige a login y corta
+ * Espera a conocer la sesión: sin sesión, redirige a login; con sesión pero otro rol, muestra «No tenés
+ * permiso para ver esto» con un botón a su panel (DECISIONES.md, sección 6). En los dos casos corta
  * la ejecución del módulo que la llamó (lanza un error, así el resto del archivo no corre).
  * location.replace evita que la página protegida quede en el historial del navegador.
  *
@@ -60,11 +61,46 @@ export async function cargarUsuario() {
 export async function exigirRol(roles) {
   const permitidos = Array.isArray(roles) ? roles : [roles];
   const u = await sesion;
-  if (!u || !permitidos.includes(u.rol)) {
+  // Sin sesión (401): al login. Con sesión pero otro rol (403): «No tenés permiso», sin mandar al login,
+  // porque ya inició sesión (devolución del 29/11; DECISIONES.md, sección 6).
+  if (!u) {
     location.replace('/login/login.html');
-    throw new Error('Acceso denegado');
+    throw new Error('Sin sesión');
+  }
+  if (!permitidos.includes(u.rol)) {
+    mostrarSinPermiso(u);
+    throw new Error('Sin permiso');
   }
   return u;
+}
+
+// El panel de cada rol (el mismo de login.js): a dónde vuelve con «Volver a mi panel».
+const PANEL_POR_ROL = {
+  CLIENTE: '/paneles/panel-cliente.html',
+  RESCATISTA: '/paneles/panel-rescatista.html',
+  VETERINARIO: '/paneles/panel-administrador.html'
+};
+
+/**
+ * Reemplaza el contenido de la página por «No tenés permiso para ver esto» y un botón a su panel.
+ * El encabezado (con su menú y «Salir») queda igual. Lo usan exigirRol y las páginas que reciben un 403
+ * de la API con la sesión abierta.
+ * @param {object} u  El usuario de la sesión.
+ */
+export function mostrarSinPermiso(u) {
+  const main = document.querySelector('main') ?? document.body.appendChild(document.createElement('main'));
+  const contenedor = el('div', '', { class: 'contenedor' });
+  const caja = el('section', '', { class: 'tarjeta sin-permiso', role: 'alert' });
+  caja.append(
+    el('h1', 'No tenés permiso para ver esto'),
+    el('p', 'Esta página es para otro tipo de cuenta. Desde tu panel tenés todo lo que podés hacer.'),
+    el('a', 'Volver a mi panel', { class: 'boton', href: PANEL_POR_ROL[u?.rol] ?? '/' })
+  );
+  contenedor.append(caja);
+  main.className = 'seccion';
+  main.replaceChildren(contenedor);
+  main.hidden = false;
+  document.title = 'Sin permiso | HuellaVet';
 }
 
 // Roles que pueden comprar en la tienda: ven "Carrito (N)" en el menú.

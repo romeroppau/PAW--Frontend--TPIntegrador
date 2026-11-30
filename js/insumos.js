@@ -20,8 +20,8 @@ import { pantallaMovimientos } from './movimientos-inventario.js'; // pantalla d
 import { filaDeLotes, leerCantidad, mensajeDeError } from './lotes.js'; // los lotes (26/11)
 import { fecha } from './tienda.js';                       // "2027-10-25" -> "25/10/2027"
 
-// Espera a confirmar que es veterinario (y a tener el token CSRF). Si no, redirige al login
-// y el resto del archivo no corre.
+// Espera a confirmar que es veterinario (y a tener el token CSRF). Si no, al login (sin sesión) o
+// «No tenés permiso» (otro rol), y el resto del archivo no corre.
 await exigirRol('VETERINARIO');
 
 const base = '/api/inventario/insumos';

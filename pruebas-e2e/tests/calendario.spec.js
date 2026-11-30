@@ -38,10 +38,21 @@ async function simularApi(page) {
   });
 }
 
+test('la rescatista que abre el historial de una mascota a su cargo ve «No tenés permiso», no el login', async ({ page }) => {
+  await simularSesion(page, { id: 104, nombre: 'Rescatista', email: 'r@prueba.huellavet', rol: 'RESCATISTA' });
+  await page.goto('/cliente/historial.html?mascota=901');
+  await expect(page.getByRole('heading', { name: 'No tenés permiso para ver esto' })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a mi panel' }).click();
+  await expect(page).toHaveURL(/\/paneles\/panel-rescatista\.html$/);
+});
+
 test('un rescatista no puede ver el calendario', async ({ page }) => {
   await simularSesion(page, { id: 104, nombre: 'Rescatista', email: 'r@prueba.huellavet', rol: 'RESCATISTA' });
   await page.goto('/cliente/calendario.html');
-  await expect(page).toHaveURL(/\/login\/login\.html$/);
+  // Con sesión pero otro rol: «No tenés permiso», no el login (DECISIONES.md, sección 6).
+  await expect(page.getByRole('heading', { name: 'No tenés permiso para ver esto' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Volver a mi panel' })).toHaveAttribute('href', '/paneles/panel-rescatista.html');
+  await expect(page).not.toHaveURL(/login/);
 });
 
 test('sin mascota en la URL, se elige de la lista y se ve su calendario sin recargar', async ({ page }) => {

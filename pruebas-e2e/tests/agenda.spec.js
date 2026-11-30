@@ -40,7 +40,10 @@ async function simularAgenda(page, turnosPorFecha) {
 test('un cliente no puede ver la agenda', async ({ page }) => {
   await simularSesion(page, { id: 2, nombre: 'Cliente', email: 'c@prueba.huellavet', rol: 'CLIENTE' });
   await page.goto('/panel/agenda.html');
-  await expect(page).toHaveURL(/\/login\/login\.html$/);
+  // Con sesión pero otro rol: «No tenés permiso», no el login (DECISIONES.md, sección 6).
+  await expect(page.getByRole('heading', { name: 'No tenés permiso para ver esto' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Volver a mi panel' })).toHaveAttribute('href', '/paneles/panel-cliente.html');
+  await expect(page).not.toHaveURL(/login/);
 });
 
 test('muestra los turnos de hoy con su estado y las acciones que corresponden', async ({ page }) => {

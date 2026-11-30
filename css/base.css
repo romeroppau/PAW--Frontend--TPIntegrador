@@ -441,3 +441,6 @@ form .boton + .boton { margin-left: .5rem; }
 .resumen-turno dt { font-weight: 700; }
 .resumen-turno dd { margin: 0; }
 @media (max-width: 600px) { .resumen-turno { grid-template-columns: 1fr; } .resumen-turno dd { margin-bottom: .4rem; } }
+
+/* «No tenés permiso para ver esto» (auth.js, mostrarSinPermiso; DECISIONES.md, sección 6). */
+.sin-permiso h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin-bottom: .5rem; }

@@ -28,7 +28,8 @@ import { filaDeLotes, leerCantidad, mensajeDeError } from './lotes.js';  // los 
 /* ------------------------------------------------------------------ */
 
 // Guardia compartida (definida en auth.js, la misma que usa el panel del administrador):
-// espera a saber quién es el usuario y, si no es VETERINARIO, redirige a login y corta la ejecución del módulo.
+// espera a saber quién es el usuario y, si no es VETERINARIO, redirige a login (sin sesión) o muestra «No tenés
+// permiso» (otro rol), y corta la ejecución del módulo.
 // El resto del archivo no corre para otros roles.
 await exigirRol('VETERINARIO');
 

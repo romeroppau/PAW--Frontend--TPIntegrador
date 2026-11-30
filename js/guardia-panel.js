@@ -21,7 +21,7 @@
  */
 import { exigirRol } from './auth.js';
 
-// Si no hay sesión o el rol no coincide, redirige a login y el módulo se corta acá.
+// Sin sesión, redirige a login; con otro rol, «No tenés permiso para ver esto». El módulo se corta acá.
 await exigirRol(document.body.dataset.rol.split(',').map((rol) => rol.trim()));
 
 document.querySelector('main').hidden = false;

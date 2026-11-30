@@ -715,7 +715,10 @@ test('ventas: entregados y cancelados de los últimos 30 días, con filtro por f
 test('un cliente no entra a las ventas de la veterinaria', async ({ page }) => {
   await simularSesion(page, CLIENTE);
   await page.goto('/panel/ventas.html');
-  await expect(page).toHaveURL(/\/login\/login\.html/);
+  // Con sesión pero otro rol: «No tenés permiso», no el login (DECISIONES.md, sección 6).
+  await expect(page.getByRole('heading', { name: 'No tenés permiso para ver esto' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Volver a mi panel' })).toHaveAttribute('href', '/paneles/panel-cliente.html');
+  await expect(page).not.toHaveURL(/login/);
 });
 
 test('el panel del rescatista tiene acceso a la tienda (también compra)', async ({ page }) => {

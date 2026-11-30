@@ -103,7 +103,7 @@ Navegador ──> Vercel (HTML/CSS/JS) ──/api/…──> Render (Nginx → m
 | --- | --- |
 | `js/api.js` | Única puerta de salida hacia la API. Envía la cookie, agrega `X-CSRF-Token` en los pedidos que no son `GET`, corta a los 15 s y reintenta una vez solo los `GET` |
 | `js/auth.js` | Consulta `GET /api/auth/yo`, guarda el token CSRF, arma el encabezado según la sesión y exporta `exigirRol(rol)` |
-| `js/guardia-panel.js` | Protege cada panel según el `data-rol` del `<body>` |
+| `js/guardia-panel.js` | Protege cada panel según el `data-rol` del `<body>`: sin sesión, al login; con otro rol, «No tenés permiso para ver esto» y un botón a su panel |
 | `js/barra-rol.js`, `js/menu.js`, `js/layout.js` | Barra "Mi panel", menú hamburguesa y encabezado y pie compartidos |
 | `js/ui.js` | Crea elementos con `textContent` y muestra los errores junto a cada campo |
 | `js/etiquetas.js`, `js/etiquetas-adopciones.js` | El texto de cada código que manda la API (`ALIMENTO`, `PERRO`, `EN_CURSO`…) |
