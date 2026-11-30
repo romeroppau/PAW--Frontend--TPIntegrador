@@ -9,6 +9,7 @@
  */
 
 import { api } from './api.js';
+import { mostrarSinPermiso } from './auth.js';
 import { el } from './ui.js';
 import { textoEstadoFactura, textoEspecieMascota, textoMotivos } from './etiquetas.js';
 
@@ -37,6 +38,14 @@ async function cargar() {
     contenedor.replaceChildren(...consultas.map(tarjeta));
     estado.textContent = consultas.length ? '' : 'Esta mascota todavía no tiene consultas finalizadas.';
   } catch (e) {
+    if (e.estado === 403) {
+      mostrarSinPermiso();
+      return;
+    }
+    if (e.estado === 401) {
+      location.replace('/login/login.html');
+      return;
+    }
     estado.textContent = e.estado === 404 ? 'No se encontró la mascota.' : 'No se pudo cargar el historial.';
   }
 }

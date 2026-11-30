@@ -96,5 +96,7 @@ test('el turno del chequeo de una adopción en curso aparece entre los próximos
 test('el veterinario no entra a "Mis turnos"', async ({ page }) => {
   await simularSesion(page, { id: 101, nombre: 'Vet', email: 'v@prueba.huellavet', rol: 'VETERINARIO' });
   await page.goto('/cliente/turnos.html');
-  await expect(page).toHaveURL(/\/login\/login\.html$/);
+  await expect(page).toHaveURL(/\/cliente\/turnos\.html$/);
+  await expect(page.locator('main')).toContainText('No tenés permiso para ver esto');
+  await expect(page.getByRole('link', { name: 'Volver al panel' })).toHaveAttribute('href', '/paneles/panel-administrador.html');
 });

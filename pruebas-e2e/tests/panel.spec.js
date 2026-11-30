@@ -12,7 +12,9 @@ test('sin sesión, el panel redirige al login', async ({ page }) => {
 test('un cliente no puede ver el panel del veterinario', async ({ page }) => {
   await simularSesion(page, { id: 2, nombre: 'Cliente', email: 'c@prueba.huellavet', rol: 'CLIENTE' });
   await page.goto('/panel/productos.html');
-  await expect(page).toHaveURL(/\/login\/login\.html$/);
+  await expect(page).toHaveURL(/\/panel\/productos\.html$/);
+  await expect(page.locator('main')).toContainText('No tenés permiso para ver esto');
+  await expect(page.getByRole('link', { name: 'Volver al panel' })).toHaveAttribute('href', '/paneles/panel-cliente.html');
 });
 
 test('el veterinario ve el listado de productos', async ({ page }) => {
