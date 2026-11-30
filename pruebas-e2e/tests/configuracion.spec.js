@@ -178,3 +178,33 @@ test('desde el panel se llega a la configuración', async ({ page }) => {
   await page.getByRole('link', { name: 'Turnos, avisos, stock, tienda y datos de la veterinaria' }).click();
   await expect(page).toHaveURL(/\/panel\/configuracion\.html(#turnos)?$/);
 });
+
+// Devolución del 29/11 (DECISIONES.md, sección 1): los días que se atiende, como casillas.
+test('"Días que se atiende": una casilla por día; se guarda "1,2,3"', async ({ page }) => {
+  await simularSesion(page, VETERINARIO);
+  const enviados = [];
+  let dias = parametro('dias_atencion', 'TURNOS', 'Días que se atiende', 'DIAS', '1,2,3,4,5,6', { minimo: 1, maximo: 7 });
+  await page.route('**/api/configuracion', (route) => {
+    if (route.request().method() === 'GET') return responderJson(route, { parametros: [parametro('hora_apertura', 'TURNOS', 'Apertura', 'HORA', '08:00'), dias] });
+    const { valores } = route.request().postDataJSON();
+    enviados.push(valores);
+    dias = { ...dias, valor: valores.dias_atencion, modificado: true, actualizado_en: '2026-11-30 10:15:00', actualizado_por: 'Vet' };
+    return responderJson(route, { parametros: [parametro('hora_apertura', 'TURNOS', 'Apertura', 'HORA', '08:00'), dias] });
+  });
+  await page.goto('/panel/configuracion.html');
+
+  const grupo = page.getByRole('group', { name: 'Días que se atiende' });
+  await expect(grupo.getByRole('checkbox', { name: 'sábado' })).toBeChecked();
+  await expect(grupo.getByRole('checkbox', { name: 'domingo' })).not.toBeChecked();
+  await expect(page.locator('#ayuda-dias_atencion')).toContainText('Por defecto: de lunes a sábado.');
+
+  // Sin el sábado.
+  await grupo.getByRole('checkbox', { name: 'sábado' }).uncheck();
+  await page.getByRole('button', { name: /^Guardar/ }).click();
+  await expect.poll(() => enviados.length).toBe(1);
+  expect(enviados[0]).toEqual({ dias_atencion: '1,2,3,4,5' });
+
+  // "Usar el valor por defecto" vuelve a tildar el sábado.
+  await page.getByRole('button', { name: 'Usar el valor por defecto (de lunes a sábado)' }).click();
+  await expect(grupo.getByRole('checkbox', { name: 'sábado' })).toBeChecked();
+});

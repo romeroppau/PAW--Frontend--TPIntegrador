@@ -27,6 +27,8 @@
         <h1>Agenda de turnos</h1>
         <div class="acciones">
           <button type="button" class="boton" id="nuevo-turno">Nuevo turno</button>
+          <!-- Urgencias (devolución del 29/11; DECISIONES.md, sección 2): sin turno, se atiende ya. -->
+          <button type="button" class="boton boton-urgencia" id="nueva-urgencia">Urgencia</button>
         </div>
       </div>
 
@@ -68,7 +70,6 @@
             <label class="casilla"><input type="checkbox" name="motivo" value="CASTRACION"> Castración</label>
             <label class="casilla"><input type="checkbox" name="motivo" value="CIRUGIA"> Cirugía</label>
             <label class="casilla"><input type="checkbox" name="motivo" value="CONTROL"> Control / seguimiento</label>
-            <label class="casilla"><input type="checkbox" name="motivo" value="URGENCIA"> Urgencia</label>
             <label class="casilla"><input type="checkbox" name="motivo" value="CHEQUEO_ADOPCION"> Chequeo de adopción</label>
             <span class="campo-error" id="error-motivos"></span>
           </fieldset>
@@ -88,6 +89,106 @@
         </form>
       </section>
 
+      <section id="seccion-urgencia" class="tarjeta bloque contenedor-form" aria-labelledby="titulo-urgencia" hidden>
+        <h2 id="titulo-urgencia">Urgencia</h2>
+        <p class="ayuda">Se atiende ahora, sin turno: al guardar se abre la consulta. El motivo es siempre «Urgencia» y el precio, el de la consulta sin promoción.</p>
+        <form id="form-urgencia" novalidate>
+          <fieldset class="campo campo-motivos">
+            <legend>La mascota</legend>
+            <label class="casilla"><input type="radio" name="tipo_mascota" value="cargada" checked> Ya está cargada</label>
+            <label class="casilla"><input type="radio" name="tipo_mascota" value="nueva"> No está cargada</label>
+          </fieldset>
+
+          <div id="urg-cargada">
+            <div class="campo">
+              <label for="urg-buscar-mascota">Buscar por mascota o dueño</label>
+              <input id="urg-buscar-mascota" type="search" autocomplete="off" maxlength="80" placeholder="Ej.: Rocco o Benítez">
+              <label for="urg-mascota_id">Mascota</label>
+              <select id="urg-mascota_id" name="mascota_id"><option value="">Elegí la mascota</option></select>
+              <span class="campo-error" id="urg-error-mascota_id"></span>
+            </div>
+          </div>
+
+          <div id="urg-nueva" hidden>
+            <div class="campo">
+              <label for="urg-mascota-nombre">Nombre de la mascota</label>
+              <input id="urg-mascota-nombre" name="mascota_nombre" maxlength="80">
+              <span class="campo-error" id="urg-error-mascota_nombre"></span>
+            </div>
+            <div class="campo campo-chico">
+              <label for="urg-mascota-especie">Especie</label>
+              <select id="urg-mascota-especie" name="mascota_especie">
+                <option value="">Elegí</option><option value="PERRO">Perro</option><option value="GATO">Gato</option><option value="OTRO">Otro</option>
+              </select>
+              <span class="campo-error" id="urg-error-mascota_especie"></span>
+            </div>
+            <div class="campo">
+              <label for="urg-mascota-raza">Raza (opcional)</label>
+              <input id="urg-mascota-raza" name="mascota_raza" maxlength="80">
+              <span class="campo-error" id="urg-error-mascota_raza"></span>
+            </div>
+            <div class="campo campo-chico">
+              <label for="urg-mascota-nacimiento">Nacimiento (opcional)</label>
+              <input id="urg-mascota-nacimiento" name="mascota_fecha_nacimiento" type="date">
+              <span class="campo-error" id="urg-error-mascota_fecha_nacimiento"></span>
+            </div>
+
+            <fieldset class="campo campo-motivos">
+              <legend>El dueño</legend>
+              <label class="casilla"><input type="radio" name="tipo_duenio" value="cuenta" checked> Tiene cuenta en HuellaVet</label>
+              <label class="casilla"><input type="radio" name="tipo_duenio" value="nuevo"> No tiene cuenta</label>
+            </fieldset>
+            <div id="urg-duenio-cuenta" class="campo">
+              <label for="urg-buscar-cliente">Buscar por nombre, mail o teléfono</label>
+              <input id="urg-buscar-cliente" type="search" autocomplete="off" maxlength="80" placeholder="Ej.: Benítez">
+              <label for="urg-duenio_id">Dueño</label>
+              <select id="urg-duenio_id" name="duenio_id"><option value="">Elegí el dueño</option></select>
+              <span class="campo-error" id="urg-error-duenio_id"></span>
+            </div>
+            <div id="urg-duenio-nuevo" hidden>
+              <p class="ayuda">Queda una cuenta sin activar: el dueño la activa registrándose en HuellaVet con este mismo mail y este mismo teléfono.</p>
+              <div class="campo">
+                <label for="urg-duenio-nombre">Nombre y apellido</label>
+                <input id="urg-duenio-nombre" name="nombre" maxlength="100" autocomplete="off">
+                <span class="campo-error" id="urg-error-nombre"></span>
+              </div>
+              <div class="campo">
+                <label for="urg-duenio-email">Mail</label>
+                <input id="urg-duenio-email" name="email" type="email" maxlength="150" autocomplete="off">
+                <span class="campo-error" id="urg-error-email"></span>
+              </div>
+              <div class="campo campo-chico">
+                <label for="urg-duenio-telefono">Teléfono</label>
+                <input id="urg-duenio-telefono" name="telefono" type="tel" autocomplete="off" placeholder="2323 555555">
+                <span class="campo-error" id="urg-error-telefono"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="campo campo-chico">
+            <label for="urg-fecha">Fecha (opcional)</label>
+            <input id="urg-fecha" name="fecha" type="date">
+            <span class="campo-error" id="urg-error-fecha"></span>
+          </div>
+          <div class="campo campo-chico">
+            <label for="urg-hora">Hora (opcional)</label>
+            <input id="urg-hora" name="hora" type="time">
+            <p class="campo-ayuda">Si las dejás vacías, se usa ahora. Puede ser un día anterior (una urgencia que no se cargó), nunca futura.</p>
+            <span class="campo-error" id="urg-error-hora"></span>
+          </div>
+          <p class="campo-error" id="urg-error-general" role="alert" hidden></p>
+          <button type="submit" class="boton" id="guardar-urgencia">Atender la urgencia</button>
+          <button type="button" class="boton boton-borde" id="cancelar-urgencia">Cancelar</button>
+        </form>
+        <div id="urg-listo" hidden>
+          <p class="mensaje mensaje-ok" id="urg-texto-listo" role="status"></p>
+          <p><a class="boton" id="urg-ir-consulta" href="/panel/consulta.html">Ir a la consulta</a></p>
+        </div>
+      </section>
+
+      <!-- La agenda del día: se oculta mientras hay un formulario abierto (nuevo turno, reprogramar o
+           urgencia), así queda solo el formulario. -->
+      <div id="vista-agenda">
       <form id="form-dia" class="form-dia" novalidate>
         <button type="button" class="boton boton-borde boton-chico" id="dia-anterior" aria-label="Día anterior">&larr; Anterior</button>
         <div class="campo">
@@ -109,6 +210,7 @@
           <tbody id="filas"></tbody>
         </table>
       </div>
+      </div>
     </div>
   </main>
   <div id="pie-sitio"></div>
@@ -117,5 +219,6 @@
   <script type="module" src="/js/guardia-panel.js"></script>
   <script type="module" src="/js/auth.js"></script>
   <script type="module" src="/js/agenda.js"></script>
+  <script type="module" src="/js/urgencia.js"></script>
 </body>
 </html>

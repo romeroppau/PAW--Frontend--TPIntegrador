@@ -23,6 +23,7 @@ import { aplicarHorario, horarioDeAtencion } from './horario.js';
 import { enlaceDuenio } from './personas.js';
 import { precioPara, promocionesDeTurnos, textoPrecio } from './precio-turno.js';
 import { enlaceMascota } from './mascota-datos.js';
+import { mostrarSolo } from './vista-agenda.js';
 
 await exigirRol('VETERINARIO');
 
@@ -404,8 +405,8 @@ async function abrirFormularioTurno(turno = null) {
   for (const campo of camposSoloAlta) campo.hidden = turno !== null;
   document.getElementById('titulo-turno').textContent = turno ? `Reprogramar el turno de ${turno.mascota.nombre}` : 'Nuevo turno';
   botonGuardarTurno.textContent = turno ? 'Guardar cambios' : 'Guardar turno';
-  seccionTurno.hidden = false;
-  seccionTurno.scrollIntoView({ block: 'nearest' });
+  // Mientras está abierto, solo se ve el formulario (sin la agenda del día; devolución del 29/11).
+  mostrarSolo('seccion-turno');
   textoPrecioTurno.textContent = '';
   // El calendario se vuelve a pedir cada vez que se abre: pudo cambiar mientras tanto.
   calendarios.clear();
@@ -454,7 +455,7 @@ buscarMascota.addEventListener('input', debounce(() => cargarMascotasTurno(busca
 
 document.getElementById('nuevo-turno').addEventListener('click', () => abrirFormularioTurno());
 document.getElementById('cancelar-turno').addEventListener('click', () => {
-  seccionTurno.hidden = true;
+  mostrarSolo(null);
   reprogramando = null;
 });
 
@@ -482,7 +483,7 @@ formTurno.addEventListener('submit', async (ev) => {
         cuerpo: { mascota_id: Number(selectMascota.value), fecha, hora, motivos: motivosParaEnviar() }
       });
     const accion = reprogramando ? 'Turno reprogramado' : 'Turno cargado';
-    seccionTurno.hidden = true;
+    mostrarSolo(null);
     reprogramando = null;
     // Se muestra el día del turno, que aparece en la agenda sin recargar la página.
     await cargar(turno.fecha);

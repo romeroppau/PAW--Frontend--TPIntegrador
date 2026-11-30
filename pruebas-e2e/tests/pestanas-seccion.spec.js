@@ -46,7 +46,7 @@ test('una sección de una sola página, o con sus propias pestañas, no agrega o
 test('el cliente: Turnos sin el enlace de WhatsApp, y Mis mascotas', async ({ page }) => {
   await simularSesion(page, CLIENTE);
   await page.goto('/cliente/descuentos.html');
-  await expect(nav(page).getByRole('link')).toHaveText(['Mis turnos', 'Ver descuentos']);
+  await expect(nav(page).getByRole('link')).toHaveText(['Pedir turno', 'Mis turnos', 'Ver descuentos']);
   await expect(nav(page).locator('[aria-current="page"]')).toHaveText('Ver descuentos');
   await page.goto('/cliente/calendario.html');
   await expect(nav(page).getByRole('link')).toHaveText(['Fichas de mis mascotas', 'Historial clínico y facturas', 'Calendario sanitario']);

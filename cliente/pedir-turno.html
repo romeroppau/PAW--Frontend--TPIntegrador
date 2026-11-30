@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedir turno | HuellaVet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/css/base.css">
+</head>
+<!-- Pedir turno (devolución del 29/11; DECISIONES.md, sección 1): el cliente elige su mascota, los
+     motivos y un horario libre; el turno queda programado y a la veterinaria le llega el aviso.
+     Mantener:
+       - data-rol del <body>: roles que pueden ver la página.
+       - los scripts menu.js, guardia-panel.js y auth.js: el <main> queda oculto (hidden) hasta que
+         guardia-panel.js confirma el rol, y el menú y el botón "Salir" los arma auth.js.
+     Lo arma js/pedir-turno.js. -->
+<body data-rol="CLIENTE">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <div id="encabezado-sitio"></div>
+  <script src="/js/layout.js"></script>
+  <main id="contenido" class="seccion" hidden>
+    <div class="contenedor">
+      <p id="volver"><a href="/paneles/panel-cliente.html">&larr; Volver a mi panel</a></p>
+      <h1 id="titulo">Pedir turno</h1>
+      <p class="estado" id="estado" role="status"></p>
+
+      <form id="form-turno" class="pedir-turno" novalidate hidden>
+        <section class="tarjeta paso">
+          <h2>1. Mascota</h2>
+          <div class="campo">
+            <label for="mascota_id">¿Para quién es el turno?</label>
+            <select id="mascota_id" name="mascota_id" required><option value="">Cargando tus mascotas…</option></select>
+          </div>
+        </section>
+
+        <section class="tarjeta paso">
+          <h2>2. Motivos</h2>
+          <fieldset class="campo campo-motivos" id="campo-motivos">
+            <legend>Para qué es (podés elegir más de uno)</legend>
+            <label class="casilla"><input type="checkbox" name="motivo" value="CONSULTA" checked> Consulta general</label>
+            <label class="casilla"><input type="checkbox" name="motivo" value="VACUNACION"> Vacunación</label>
+            <label class="casilla"><input type="checkbox" name="motivo" value="DESPARASITACION"> Desparasitación</label>
+            <label class="casilla"><input type="checkbox" name="motivo" value="CONTROL"> Control / seguimiento</label>
+            <label class="casilla"><input type="checkbox" name="motivo" value="CASTRACION"> Castración</label>
+            <label class="casilla"><input type="checkbox" name="motivo" value="CIRUGIA"> Cirugía</label>
+          </fieldset>
+          <fieldset class="campo campo-motivos" id="campo-VACUNA" hidden>
+            <legend>¿Qué vacunas?</legend>
+            <div class="lista-plan"></div>
+          </fieldset>
+          <fieldset class="campo campo-motivos" id="campo-DESPARASITACION" hidden>
+            <legend>¿Qué desparasitación?</legend>
+            <div class="lista-plan"></div>
+          </fieldset>
+          <p class="ayuda" id="aviso-calendario" role="status"></p>
+        </section>
+
+        <section class="tarjeta paso" aria-labelledby="titulo-horarios">
+          <h2 id="titulo-horarios">3. Día y horario</h2>
+          <div class="elegir-dia">
+            <div class="campo">
+              <label for="dia">¿Qué día?</label>
+              <input id="dia" name="dia" type="date">
+            </div>
+            <span class="ayuda">o</span>
+            <button type="button" class="boton boton-borde" id="mas-proximos">Ver los turnos más próximos</button>
+          </div>
+          <p class="ayuda" id="duracion"></p>
+          <p class="mensaje mensaje-error" id="error-horarios" role="alert" hidden></p>
+          <div id="dias"></div>
+          <p><button type="button" class="boton boton-borde" id="mas-dias" hidden>Ver más días</button></p>
+        </section>
+
+        <section class="tarjeta paso" id="resumen" aria-labelledby="titulo-resumen" hidden>
+          <h2 id="titulo-resumen">4. Confirmar</h2>
+          <dl class="resumen-turno" id="detalle-turno"></dl>
+          <button type="submit" class="boton" id="confirmar">Confirmar turno</button>
+        </section>
+      </form>
+
+      <section class="tarjeta" id="listo" hidden>
+        <h2>¡Listo!</h2>
+        <p id="texto-listo"></p>
+        <dl class="resumen-turno" id="detalle-listo"></dl>
+        <p><a class="boton" href="/cliente/turnos.html">Ver mis turnos</a>
+          <button type="button" class="boton boton-borde" id="otro-turno">Pedir otro turno</button></p>
+      </section>
+    </div>
+  </main>
+  <div id="pie-sitio"></div>
+
+  <script type="module" src="/js/menu.js"></script>
+  <script type="module" src="/js/guardia-panel.js"></script>
+  <script type="module" src="/js/auth.js"></script>
+  <script type="module" src="/js/contacto.js"></script>
+  <script type="module" src="/js/pedir-turno.js"></script>
+</body>
+</html>
