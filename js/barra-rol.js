@@ -81,6 +81,7 @@ export const MENUS = {
         ['Historial clínico y facturas', '/cliente/historial.html'],
         ['Calendario sanitario', '/cliente/calendario.html']]],
       ['turnos', 'Turnos', 'Tus turnos y cómo pedir uno.', [
+        ['Pedir turno', '/cliente/pedir-turno.html'],
         ['Mis turnos', '/cliente/turnos.html'],
         ['Ver descuentos', '/cliente/descuentos.html'],
         ['Pedir turno por WhatsApp', WA_TURNO, true]]],

@@ -3,7 +3,9 @@
  *
  * Muestra los turnos de las mascotas del cliente: los próximos y los de los últimos 30 días, en dos
  * pestañas, con filtros por mascota, estado y motivo (valen para las dos) y la cantidad de cada una.
- * Los turnos se piden y se cambian por WhatsApp (los carga el veterinario): esta página solo los muestra.
+ * Devolución del 29/11: los turnos se piden en «Pedir turno» y acá se cancelan los próximos (hasta las horas
+ * antes que configuró la veterinaria; si no, Pacientes responde por qué y se muestra en la fila). El
+ * chequeo de adopción lo cancela la veterinaria.
  *
  * Suma el turno del chequeo de una adopción en curso: el animal todavía es de la rescatista, así que
  * ese turno no viene en GET /api/pacientes/turnos; sale de GET /api/adopciones/mis-postulaciones.
@@ -14,7 +16,7 @@
  */
 import { api } from './api.js';
 import { exigirRol } from './auth.js';
-import { el } from './ui.js';
+import { confirmar, el } from './ui.js';
 import { textoEstadoTurno, textoMotivoTurno, textoMotivos } from './etiquetas.js';
 import { activarPestanas } from './pestanas.js';
 import { textoPrecio } from './precio-turno.js';
@@ -51,6 +53,35 @@ function motivoYPrecio(turno) {
   return td;
 }
 
+// "Cancelar" en un turno programado del cliente (no en el chequeo de adopción). Si Pacientes no lo deja
+// (falta menos de lo que configuró la veterinaria), el motivo queda en la fila.
+function celdaCancelar(turno) {
+  const celda = el('td');
+  if (turno.adopcion || turno.estado !== 'PROGRAMADO' || turno.motivo === 'CHEQUEO_ADOPCION') return celda;
+  const caja = el('div', '', { class: 'acciones' });
+  const boton = el('button', 'Cancelar', {
+    type: 'button', class: 'boton boton-peligro boton-chico',
+    'aria-label': `Cancelar el turno de ${turno.mascota.nombre} del ${textoFecha(turno.fecha)} a las ${turno.hora}`,
+  });
+  const error = el('span', '', { class: 'campo-error', role: 'alert' });
+  boton.addEventListener('click', async () => {
+    const si = await confirmar(`¿Cancelar el turno de ${turno.mascota.nombre} del ${textoFecha(turno.fecha)} a las ${turno.hora}? El horario queda libre para otros.`, { aceptar: 'Cancelar el turno', peligro: true });
+    if (!si) return;
+    boton.disabled = true;
+    try {
+      await api(`/api/pacientes/turnos/${turno.id}/cancelar`, { metodo: 'POST' });
+      await cargar();   // vuelve a pintar las listas (y deja el estado vacío): el aviso va después
+      estado.textContent = `Cancelaste el turno de ${turno.mascota.nombre} del ${textoFecha(turno.fecha)}.`;
+    } catch (e) {
+      error.textContent = e.datos?.error ?? 'No se pudo cancelar el turno.';
+      boton.disabled = false;
+    }
+  });
+  caja.append(boton, error);
+  celda.append(caja);
+  return celda;
+}
+
 function fila(turno, conConsulta) {
   const tr = el('tr', '', { 'data-id': turno.id });
   const celdaEstado = el('td');
@@ -62,6 +93,7 @@ function fila(turno, conConsulta) {
     motivoYPrecio(turno),
     celdaEstado
   );
+  if (!conConsulta) tr.append(celdaCancelar(turno));
   if (conConsulta) {
     const celda = el('td');
     // El chequeo de una adopción en curso: la consulta queda en el historial del animal cuando pasa a ser tuyo.

@@ -418,3 +418,20 @@ form .boton + .boton { margin-left: .5rem; }
 /* Registrar el pago de la factura de la consulta (la veterinaria, 27/11) */
 .pago-factura { border-top: 1px solid var(--borde); padding-top: 1rem; }
 .pago-factura h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+
+/* Pedir turno (devolución del 29/11): los pasos, los días y los horarios como botones. */
+.pedir-turno { display: grid; gap: 1rem; }
+.pedir-turno .paso h2 { font-size: 1.25rem; margin: 0 0 .75rem; }
+.dia-turnos { margin: 0 0 1.1rem; }
+.dia-turnos h3 { font-family: var(--fuente-texto); font-size: 1rem; font-weight: 600; color: var(--tinta-suave); margin: 0 0 .5rem; }
+.horarios { display: flex; flex-wrap: wrap; gap: .6rem; }
+.horario { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 4.6rem; min-height: 2.9rem; padding: .45rem .8rem; border: 1px solid transparent; border-radius: 10px; background: var(--menta); color: var(--pino); font: inherit; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.horario small { font-size: .75rem; font-weight: 700; color: var(--naranja-oscuro); }
+.horario:hover { border-color: var(--pino); }
+.horario:focus-visible { outline: 3px solid var(--naranja); outline-offset: 2px; }
+.horario[aria-pressed="true"] { background: var(--pino); color: var(--blanco); }
+.horario[aria-pressed="true"] small { color: var(--blanco); }
+.resumen-turno { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0 0 1rem; }
+.resumen-turno dt { font-weight: 700; }
+.resumen-turno dd { margin: 0; }
+@media (max-width: 600px) { .resumen-turno { grid-template-columns: 1fr; } .resumen-turno dd { margin-bottom: .4rem; } }
