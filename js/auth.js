@@ -83,13 +83,16 @@ export async function exigirRol(roles) {
   const permitidos = Array.isArray(roles) ? roles : [roles];
   const u = await sesion;
   if (!u) {
-    location.replace('/login/login.html');
+    // Al login, y después de entrar, de vuelta a esta página (?volver=, js/volver.js).
+    location.replace('/login/login.html?volver=' + encodeURIComponent(location.pathname + location.search));
     throw new Error('Acceso denegado');
   }
   if (!permitidos.includes(u.rol)) {
     mostrarSinPermiso(u);
     throw new Error('Acceso denegado');
   }
+  // «Volver a mi panel» en las páginas que comparten varios roles (data-panel): al panel de quien mira.
+  document.querySelectorAll('a[data-panel]').forEach((a) => { a.href = PANEL[u.rol] ?? a.getAttribute('href'); });
   return u;
 }
 

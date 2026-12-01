@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HuellaVet | Veterinaria y tienda</title>
-  <meta name="description" content="Veterinaria con tienda de productos para retirar en el local. Reservá tu turno por WhatsApp.">
+  <meta name="description" content="Veterinaria con tienda de productos para retirar en el local. Pedí tu turno por la web.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
@@ -61,14 +61,15 @@
           <address data-contacto="direccion">Av. San Martín 1450, Luján</address>
         </div>
         <div class="hero-turno">
-          <a class="boton boton-acento boton-grande" href="https://wa.me/5491139010486?text=Hola%2C%20quiero%20reservar%20un%20turno" data-contacto-enlace="whatsapp" data-whatsapp-texto="Hola, quiero reservar un turno" target="_blank" rel="noopener noreferrer">Reservar turno</a>
+          <!-- Sin sesión, la página de pedir turno lleva al login (o al registro) y después vuelve. -->
+          <a class="boton boton-acento boton-grande" href="/cliente/pedir-turno.html">Pedir turno</a>
         </div>
         <div class="hero-ubicacion">
           <div>
             <h2>¿Dónde nos encontramos?</h2>
             <!-- Las horas son las que configura la veterinaria: las pone js/horario-portada.js
                  (GET /api/pacientes/horario). Las de acá son las de siempre, por si no responde. -->
-            <p><span data-contacto="direccion">Av. San Martín 1450, Luján</span>. Atendemos <span id="horario-dias">de lunes a sábado</span> <span id="horario-texto">de 08:00 a 20:00</span>, con turno previo: pedilo desde tu cuenta o por WhatsApp.</p>
+            <p><span data-contacto="direccion">Av. San Martín 1450, Luján</span>. Atendemos <span id="horario-dias">de lunes a sábado</span> <span id="horario-texto">de 08:00 a 20:00</span>, con turno previo: pedilo por la web.</p>
           </div>
           <img class="foto-fachada" src="/img/fachada.jpg" width="753" height="900"
                alt="Fachada de la veterinaria HuellaVet: el cartel &quot;Huella Veterinaria&quot; y la vidriera, con gente paseando perros en la vereda">
@@ -118,7 +119,7 @@
         </div>
         <div class="bloque-descuentos promo-turnos" id="promo-turnos" hidden>
           <h3 class="subtitulo-seccion">Turnos en descuento</h3>
-          <p>La consulta tiene descuento en estos días y horarios. Pedí tu turno por WhatsApp.</p>
+          <p>La consulta tiene descuento en estos días y horarios. Pedí tu turno por la web.</p>
           <ul class="lista-promo-turnos" id="lista-promo-turnos"></ul>
         </div>
       </div>

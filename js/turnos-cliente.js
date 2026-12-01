@@ -21,7 +21,8 @@ import { textoEstadoTurno, textoMotivoTurno, textoMotivos } from './etiquetas.js
 import { activarPestanas } from './pestanas.js';
 import { textoPrecio } from './precio-turno.js';
 
-await exigirRol('CLIENTE');
+// El cliente y la rescatista (los animales que tiene a cargo, devolución del 29/11).
+const usuario = await exigirRol(['CLIENTE', 'RESCATISTA']);
 
 const estado = document.getElementById('estado');
 
@@ -169,6 +170,7 @@ activarPestanas(document.getElementById('pestanas-turnos'), () => {});
 // El turno del chequeo de cada adopción en curso, con la forma de un turno de la agenda. Cuando la
 // adopción se completa, el animal ya es del cliente y el turno viene con los demás: no se repite.
 async function chequeosDeAdopcion() {
+  if (usuario.rol !== 'CLIENTE') return [];   // las postulaciones son del cliente (el que adopta)
   try {
     const { postulaciones } = await api('/api/adopciones/mis-postulaciones');
     return postulaciones

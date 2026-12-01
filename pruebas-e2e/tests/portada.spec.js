@@ -2,13 +2,14 @@
 const { test, expect } = require('@playwright/test');
 const { responderJson, simularSesion, PRODUCTOS } = require('./ayudas');
 
-test('la portada no tiene textos de ejemplo y el botón abre el WhatsApp de la veterinaria', async ({ page }) => {
+test('la portada no tiene textos de ejemplo y el botón «Pedir turno» va a la página de pedir turno', async ({ page }) => {
   await simularSesion(page, null);
   await page.route(/\/api\/tienda\/productos/, (route) => responderJson(route, { datos: PRODUCTOS }));
 
   await page.goto('/index.html');
   await expect(page.locator('main address')).toHaveText('Av. San Martín 1450, Luján');
-  await expect(page.getByRole('link', { name: 'Reservar turno' })).toHaveAttribute('href', /wa\.me\/5491139010486/);
+  await expect(page.getByRole('link', { name: 'Pedir turno', exact: true })).toHaveAttribute('href', '/cliente/pedir-turno.html');
+  await expect(page.locator('head meta[name="description"]')).toHaveAttribute('content', /Pedí tu turno por la web\./);
   await expect(page.locator('body')).not.toContainText('Calle Falsa');
   await expect(page.locator('body')).not.toContainText('de ejemplo');
 });
@@ -74,4 +75,35 @@ test('la portada muestra la foto de la fachada, con su texto alternativo', async
   await expect(foto).toHaveAttribute('src', '/img/fachada.jpg');
   await expect(foto).toHaveAttribute('alt', /Fachada de la veterinaria HuellaVet/);
   await expect(page.locator('.imagen-provisoria.fachada')).toHaveCount(0);
+});
+
+// Devolución del 29/11: los turnos se piden solo por la web. Sin sesión, «Pedir turno» lleva al login
+// (o al registro) y, al entrar, a la página de pedir turno.
+test('«Pedir turno» sin sesión: al login, y después de entrar, a pedir turno; el registro también vuelve', async ({ page }) => {
+  let conSesion = false;
+  const CLIENTE = { id: 102, nombre: 'Sofía Benítez', email: 'c@prueba.huellavet', rol: 'CLIENTE' };
+  await page.route('**/api/auth/yo', (route) => conSesion
+    ? responderJson(route, { csrf: 'token-de-prueba', ...CLIENTE })
+    : responderJson(route, { error: 'No autenticado' }, 401));
+  await page.route('**/api/auth/login', (route) => { conSesion = true; return responderJson(route, { csrf: 'token-de-prueba', ...CLIENTE }); });
+  await page.route(/\/api\/tienda\/productos/, (route) => responderJson(route, { datos: PRODUCTOS }));
+  await page.route('**/api/pacientes/mascotas', (route) => responderJson(route, { mascotas: [] }));
+
+  await page.goto('/index.html');
+  await page.getByRole('link', { name: 'Pedir turno', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\/login\.html\?volver=%2Fcliente%2Fpedir-turno\.html$/);
+  // Si todavía no tiene cuenta, el registro conserva a dónde volver.
+  await expect(page.getByRole('link', { name: 'Creá una' })).toHaveAttribute('href', '/registros/registro.html?volver=%2Fcliente%2Fpedir-turno.html');
+
+  await page.getByLabel('Email').fill(CLIENTE.email);
+  await page.getByLabel('Contraseña', { exact: true }).fill('Cliente-Prueba-2026');
+  await page.getByRole('button', { name: /Ingresar|Iniciar sesión|Entrar/ }).click();
+  await expect(page).toHaveURL(/\/cliente\/pedir-turno\.html$/);
+  await expect(page.getByRole('heading', { name: 'Pedir turno' })).toBeVisible();
+});
+
+test('en la página de registro, los dos registros conservan a dónde volver', async ({ page }) => {
+  await simularSesion(page, null);
+  await page.goto('/registros/registro.html?volver=%2Fcliente%2Fpedir-turno.html');
+  await expect(page.getByRole('link', { name: 'Registrarme como cliente' })).toHaveAttribute('href', '/registros/registro-cliente.html?volver=%2Fcliente%2Fpedir-turno.html');
 });

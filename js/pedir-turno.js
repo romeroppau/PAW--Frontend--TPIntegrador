@@ -22,7 +22,8 @@ import { textoPrecio } from './precio-turno.js';
 import { diaArgentina, hoyArgentina } from './rango-fechas.js';
 import { horarioDeAtencion, textoDias } from './horario.js';
 
-await exigirRol('CLIENTE');
+// El cliente y la rescatista (los animales que tiene a cargo), con las mismas reglas (devolución del 29/11).
+await exigirRol(['CLIENTE', 'RESCATISTA']);
 
 const form = document.getElementById('form-turno');
 const estado = document.getElementById('estado');

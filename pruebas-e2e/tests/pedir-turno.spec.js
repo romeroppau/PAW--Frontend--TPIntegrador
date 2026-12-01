@@ -18,8 +18,8 @@ const PLAN = [
 const evento = (id, planId, nombre, fecha, extra = {}) => ({ id, tipo: 'VACUNA', nombre, plan_sanitario_id: planId, fecha_programada: fecha, fecha_aplicada: null, en_consulta: false, turno: null, estado: 'PENDIENTE', ...extra });
 const precio = (descuento = null) => ({ base: 15000, descuento, final: descuento ? 15000 * (100 - descuento) / 100 : 15000 });
 
-async function simular(page, { eventos = [evento(50, 10, 'Antirrábica', dia(5), { estado: 'PROXIMO' })], alPedir, dias = [1, 2, 3, 4, 5, 6, 7] } = {}) {
-  await simularSesion(page, CLIENTE);
+async function simular(page, { eventos = [evento(50, 10, 'Antirrábica', dia(5), { estado: 'PROXIMO' })], alPedir, dias = [1, 2, 3, 4, 5, 6, 7], usuario = CLIENTE } = {}) {
+  await simularSesion(page, usuario);
   await page.route('**/api/pacientes/horario', (route) => responderJson(route, { dias, apertura: '08:00', cierre: '20:00', franjas: [{ apertura: '08:00', cierre: '20:00' }] }));
   await page.route('**/api/pacientes/mascotas', (route) => responderJson(route, { mascotas: [{ id: 102, nombre: 'Michi', especie: 'GATO' }] }));
   await page.route('**/api/pacientes/mascotas/102/calendario-sanitario', (route) => responderJson(route, {
@@ -210,4 +210,20 @@ test('mis turnos: cancela un turno programado; si falta poco, dice por qué; el 
   await expect(page.locator('#estado')).toContainText('Cancelaste el turno de Michi');
   await expect(page.locator('#filas-proximos tr[data-id="1"]')).toHaveCount(0);
   expect(cancelados).toEqual([2, 1]);
+});
+
+// Devolución del 29/11: la rescatista también pide turno por la web, para los animales que tiene a cargo.
+test('la rescatista pide turno para un animal a su cargo, y «Volver a mi panel» va a su panel', async ({ page }) => {
+  const RESCATISTA = { id: 104, nombre: 'Paula Herrera', email: 'r@prueba.huellavet', rol: 'RESCATISTA' };
+  const { pedidos } = await simular(page, { usuario: RESCATISTA });
+  await page.goto('/cliente/pedir-turno.html');
+  await expect(page.getByRole('heading', { name: 'Pedir turno' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Volver a mi panel/ })).toHaveAttribute('href', '/paneles/panel-rescatista.html');
+  await expect(page.locator('#menu a[href="/cliente/pedir-turno.html"]')).toHaveCount(1);
+
+  await page.getByLabel('¿Qué día?').fill(dia(1));
+  await page.getByRole('button', { name: `${diaLargo(dia(1))} a las 09:00` }).click();
+  await page.getByRole('button', { name: 'Confirmar turno' }).click();
+  await expect(page.locator('#texto-listo')).toHaveText('El turno de Michi quedó programado. Te llega el aviso por WhatsApp.');
+  expect(pedidos.at(-1)).toMatchObject({ mascota_id: 102, fecha: dia(1), hora: '09:00' });
 });
