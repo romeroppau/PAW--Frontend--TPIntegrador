@@ -15,13 +15,13 @@
        - los scripts menu.js, guardia-panel.js y auth.js: el <main> queda oculto (hidden) hasta que
          guardia-panel.js confirma el rol, y el menú y el botón "Salir" los arma auth.js.
      Desde la devolución del 29/11 el cliente pide su turno (cliente/pedir-turno.html) y lo cancela acá. -->
-<body data-rol="CLIENTE">
+<body data-rol="CLIENTE,RESCATISTA">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <div id="encabezado-sitio"></div>
   <script src="/js/layout.js"></script>
   <main id="contenido" class="seccion" hidden>
     <div class="contenedor">
-      <p><a href="/paneles/panel-cliente.html">&larr; Volver a mi panel</a></p>
+      <p><a href="/paneles/panel-cliente.html" data-panel>&larr; Volver a mi panel</a></p>
       <h1>Mis turnos</h1>
       <p><a class="boton" href="/cliente/pedir-turno.html">Pedir turno</a></p>
       <p>Podés cancelar un turno desde acá hasta unas horas antes. Para cambiarlo, cancelalo y pedí otro; si falta poco, escribinos por

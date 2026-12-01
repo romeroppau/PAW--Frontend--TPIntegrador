@@ -25,8 +25,8 @@ test('la portada y el pie usan los datos que cargó la veterinaria', async ({ pa
   await page.goto('/index.html');
 
   await expect(page.locator('.hero-intro address')).toHaveText('Mitre 250, Mercedes');
-  await expect(page.getByRole('link', { name: 'Reservar turno' }))
-    .toHaveAttribute('href', 'https://wa.me/5492324555555?text=Hola%2C%20quiero%20reservar%20un%20turno');
+  // «Pedir turno» va a la página (los turnos se piden por la web, devolución del 29/11).
+  await expect(page.getByRole('link', { name: 'Pedir turno', exact: true })).toHaveAttribute('href', '/cliente/pedir-turno.html');
 
   const pie = page.locator('footer.pie');
   await expect(pie.getByRole('link', { name: 'Instagram' })).toHaveAttribute('href', 'https://www.instagram.com/huellavet');
@@ -72,8 +72,9 @@ test('Contactanos del panel, el mapa y el WhatsApp de la barra usan los datos co
   await expect(contacto.getByRole('link', { name: 'Cómo llegar' })).toHaveAttribute('href', /query=Mitre%20250%2C%20Mercedes/);
   await expect(contacto.locator('iframe')).toHaveAttribute('src', /maps\?q=Mitre%20250%2C%20Mercedes/);
 
-  await expect(page.locator('#menu').getByRole('link', { name: 'Pedir turno por WhatsApp', includeHidden: true }))
-    .toHaveAttribute('href', 'https://wa.me/5492324555555?text=Hola%2C%20quiero%20solicitar%20un%20turno');
+  // Los turnos se piden solo por la web (devolución del 29/11): el menú ya no tiene «Pedir turno por WhatsApp».
+  await expect(page.locator('#menu a[href="/cliente/pedir-turno.html"]')).toHaveCount(1);
+  await expect(page.locator('#menu a[href*="solicitar%20un%20turno"]')).toHaveCount(0);
 });
 
 test('el detalle de un producto consulta por el WhatsApp configurado', async ({ page }) => {

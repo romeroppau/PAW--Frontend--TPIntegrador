@@ -4,6 +4,7 @@
 // api() es la función común de fetch del Rol 4 (js/api.js): manda JSON, agrega el header X-CSRF-Token
 // cuando hace falta y reintenta si Render está dormido. Si el backend responde un error (400, 401...),
 // lanza {estado, datos}, donde datos es el JSON de error ({"error": "..."}).
+import { destinoAnterior } from '/js/volver.js';
 import { api } from '/js/api.js';
 import { limpiarErrores, mostrarErrores } from '/js/ui.js';
 
@@ -110,14 +111,6 @@ campoEmail.addEventListener('input', () => {
   }
 });
 
-// La página a la que hay que volver después de entrar: ?volver=/catalogo/producto.html?id=101.
-// Solo se aceptan direcciones de este mismo sitio: tienen que empezar con una sola "/".
-// Así nadie puede armar un enlace de login que, después de entrar, lleve a otro sitio
-// ("//sitio-falso.com" o "https://..."), que podría hacerse pasar por HuellaVet.
-function destinoAnterior() {
-  const volver = new URLSearchParams(window.location.search).get('volver');
-  return volver && /^\/(?![\/\\])/.test(volver) ? volver : null;
-}
 
 // Muestra el mensaje de error, o lo oculta si el texto está vacío.
 // textContent (y no innerHTML) muestra el texto tal cual, sin interpretarlo como HTML: evita XSS.
