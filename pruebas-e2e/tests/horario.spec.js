@@ -19,7 +19,7 @@ test('la portada y Contactanos muestran las dos franjas', async ({ page }) => {
 
   await simularSesion(page, CLIENTE);
   await page.goto('/paneles/panel-cliente.html');
-  await expect(page.locator('#horario-atencion')).toHaveText('De 09:00 a 13:00 y de 16:00 a 19:00');
+  await expect(page.locator('#horario-atencion')).toHaveText('De lunes a sábado, de 09:00 a 13:00 y de 16:00 a 19:00');
 });
 
 test('la agenda explica el horario cortado al cargar un turno', async ({ page }) => {
@@ -72,4 +72,17 @@ test('Configuración: el segundo horario se puede dejar vacío', async ({ page }
   await page.getByLabel('Segundo horario: hasta').fill('19:00');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect.poll(() => enviado).toEqual({ hora_cierre: '13:00', hora_apertura_2: '16:00', hora_cierre_2: '19:00' });
+});
+
+// Devolución del 29/11: los días que se atiende salen de Configuración.
+test('la portada y Contactanos dicen los días que se atiende', async ({ page }) => {
+  await simularSesion(page, null);
+  await page.route('**/api/pacientes/horario', (route) => responderJson(route, { ...CORTADO, dias: [1, 2, 3, 4, 5] }));
+  await page.goto('/index.html');
+  await expect(page.locator('.hero-ubicacion')).toContainText('Atendemos de lunes a viernes de 09:00 a 13:00 y de 16:00 a 19:00');
+
+  await simularSesion(page, CLIENTE);
+  await page.route('**/api/pacientes/horario', (route) => responderJson(route, { ...CORTADO, dias: [1, 3, 5] }));
+  await page.goto('/paneles/panel-cliente.html');
+  await expect(page.locator('#horario-atencion')).toHaveText('Los lunes, miércoles y viernes, de 09:00 a 13:00 y de 16:00 a 19:00');
 });

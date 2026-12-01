@@ -25,9 +25,27 @@ let pedidoActual = 0;
 let usuario = null;
 
 // Quién mira: la veterinaria responde (y no escribe reseñas); sin sesión o con otro rol, solo se ven.
+const $accionEscribir = document.getElementById('accion-escribir');
+function mostrarAccionEscribir(miaDelMes = null) {
+  if (usuario?.rol === 'VETERINARIO') {
+    $accionEscribir.hidden = true;
+    return;
+  }
+  $accionEscribir.hidden = false;
+  if (miaDelMes) {
+    $accionEscribir.replaceChildren(
+      el('span', `Ya dejaste tu reseña de este mes (el ${fecha(miaDelMes.fecha)}). Si querés cambiarla, borrala y escribí otra.`, { class: 'resumen-ya-escribio' })
+    );
+  } else {
+    $accionEscribir.replaceChildren(
+      el('a', 'Escribir una reseña', { class: 'boton', href: '/resenas/escribir.html' })
+    );
+  }
+}
+
 sesion.then((u) => {
   usuario = u;
-  document.getElementById('accion-escribir').hidden = u?.rol === 'VETERINARIO';
+  mostrarAccionEscribir(null);
 }).catch(() => {}).finally(() => cargar());
 
 async function cargar(siguiente = false) {
@@ -39,10 +57,11 @@ async function cargar(siguiente = false) {
   if (!siguiente) $estado.textContent = 'Cargando reseñas…';
 
   try {
-    const { resumen, datos = [], hay_mas: hayMas } = await api('/api/resenas?' + q.toString());
+    const { resumen, datos = [], hay_mas: hayMas, mia_del_mes: miaDelMes = null } = await api('/api/resenas?' + q.toString());
     if (id !== pedidoActual) return;
     pagina = paginaPedida;
     mostrarResumen(resumen);
+    if (!siguiente) mostrarAccionEscribir(miaDelMes);
     const items = datos.map(item);
     if (siguiente) $lista.append(...items); else $lista.replaceChildren(...items);
     $verMas.hidden = !hayMas;
@@ -163,7 +182,11 @@ function abrirRespuesta(resena, caja, boton) {
 }
 
 async function cargarResumenDeNuevo() {
-  try { mostrarResumen((await api('/api/resenas?pagina=1')).resumen); } catch { /* queda el anterior */ }
+  try {
+    const r = await api('/api/resenas?pagina=1');
+    mostrarResumen(r.resumen);
+    mostrarAccionEscribir(r.mia_del_mes ?? null);
+  } catch { /* queda el anterior */ }
 }
 
 function avisar(texto, ok) {

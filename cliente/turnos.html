@@ -14,16 +14,17 @@
        - data-rol del <body>: roles que pueden ver la página.
        - los scripts menu.js, guardia-panel.js y auth.js: el <main> queda oculto (hidden) hasta que
          guardia-panel.js confirma el rol, y el menú y el botón "Salir" los arma auth.js.
-     Los turnos se piden y se cambian por WhatsApp: esta página solo los muestra. -->
-<body data-rol="CLIENTE">
+     Desde la devolución del 29/11 el cliente pide su turno (cliente/pedir-turno.html) y lo cancela acá. -->
+<body data-rol="CLIENTE,RESCATISTA">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   <div id="encabezado-sitio"></div>
   <script src="/js/layout.js"></script>
   <main id="contenido" class="seccion" hidden>
     <div class="contenedor">
-      <p><a href="/paneles/panel-cliente.html">&larr; Volver a mi panel</a></p>
+      <p><a href="/paneles/panel-cliente.html" data-panel>&larr; Volver a mi panel</a></p>
       <h1>Mis turnos</h1>
-      <p>Para pedir, cambiar o cancelar un turno, escribinos por
+      <p><a class="boton" href="/cliente/pedir-turno.html">Pedir turno</a></p>
+      <p>Podés cancelar un turno desde acá hasta unas horas antes. Para cambiarlo, cancelalo y pedí otro; si falta poco, escribinos por
         <a href="https://wa.me/5491139010486?text=Hola%2C%20quiero%20consultar%20por%20un%20turno" data-contacto-enlace="whatsapp" data-whatsapp-texto="Hola, quiero consultar por un turno" target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
       <p class="estado" id="estado" role="status"></p>
 
@@ -63,7 +64,7 @@
         <div class="tabla-scroll" id="tabla-proximos" hidden>
           <table>
             <caption class="solo-lectores">Turnos próximos</caption>
-            <thead><tr><th scope="col">Fecha</th><th scope="col">Hora</th><th scope="col">Mascota</th><th scope="col">Motivo</th><th scope="col">Estado</th></tr></thead>
+            <thead><tr><th scope="col">Fecha</th><th scope="col">Hora</th><th scope="col">Mascota</th><th scope="col">Motivo</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
             <tbody id="filas-proximos"></tbody>
           </table>
         </div>

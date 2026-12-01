@@ -114,3 +114,11 @@ test('busca por mascota o dueño, y "Ver más" agrega la página siguiente', asy
   await expect(page.locator('#tabla')).toBeHidden();
   expect(pedidos.at(-1)).toEqual({ buscar: 'zzz', pagina: '1' });
 });
+
+test('una rescatista que abre el historial clínico ve "No tenés permiso para ver esto" y no el login', async ({ page }) => {
+  await simularSesion(page, { id: 104, nombre: 'Rescatista', email: 'r@prueba.huellavet', rol: 'RESCATISTA' });
+  await page.goto('/cliente/historial.html?mascota=101');
+  await expect(page).toHaveURL(/\/cliente\/historial\.html\?mascota=101$/);
+  await expect(page.locator('main')).toContainText('No tenés permiso para ver esto');
+  await expect(page.getByRole('link', { name: 'Volver al panel' })).toHaveAttribute('href', '/paneles/panel-rescatista.html');
+});

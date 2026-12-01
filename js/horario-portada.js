@@ -5,6 +5,10 @@
  * usan los turnos y "Contactanos" de los paneles: una franja o dos (horario cortado). Si no se pueden
  * leer, queda lo del HTML.
  */
-import { horarioDeAtencion, textoHorario } from './horario.js';
+import { horarioDeAtencion, textoDias, textoHorario } from './horario.js';
 
-document.getElementById('horario-texto').textContent = textoHorario(await horarioDeAtencion());
+const horario = await horarioDeAtencion();
+document.getElementById('horario-texto').textContent = textoHorario(horario);
+// Los días que se atiende (Configuración, devolución del 29/11).
+const $dias = document.getElementById('horario-dias');
+if ($dias) $dias.textContent = textoDias(horario.dias);

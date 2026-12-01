@@ -45,7 +45,17 @@ const deLaPestana = (vista) => parametros.filter((p) => vistaDe(p.grupo) === vis
 
 // "2026-11-20 10:15:00" → "20/11/2026"
 const fecha = (texto) => texto.slice(0, 10).split('-').reverse().join('/');
+// Días de la semana (tipo DIAS, devolución del 29/11): "1,2,3,4,5,6" ↔ casillas de lunes a domingo.
+const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+const textoDias = (valor) => {
+  const dias = String(valor).split(',').filter(Boolean).map(Number);
+  if (dias.length === 7) return 'todos los días';
+  const seguidos = dias.length > 2 && dias.every((d, i) => i === 0 || d === dias[i - 1] + 1);
+  if (seguidos) return `de ${DIAS[dias[0] - 1]} a ${DIAS[dias.at(-1) - 1]}`;
+  return dias.map((d) => DIAS[d - 1]).join(', ');
+};
 const textoValor = (p, valor) => {
+  if (p.tipo === 'DIAS') return textoDias(valor);
   if (valor === '') return 'vacío';
   return p.unidad ? `${valor} ${p.unidad}` : String(valor);
 };
@@ -54,6 +64,8 @@ const textoValor = (p, valor) => {
 const TIPO_DE_TEXTO = { TELEFONO: 'tel', EMAIL: 'email', URL: 'url' };
 
 function entrada(p, id) {
+  // Los días: un campo oculto con "1,2,3" que mantienen al día las casillas (ver casillasDeDias).
+  if (p.tipo === 'DIAS') return el('input', '', { id, name: p.clave, type: 'hidden' });
   if (p.tipo === 'HORA') {
     const input = el('input', '', { id, name: p.clave, type: 'time', min: p.minimo, max: p.maximo });
     input.required = p.defecto !== '';   // el segundo horario se puede dejar vacío (de corrido)
@@ -73,6 +85,7 @@ function textoAyuda(p) {
   if (p.tipo === 'TEXTO') {
     return p.defecto === '' ? p.ayuda : `${p.ayuda} Por defecto: ${p.defecto}.`;
   }
+  if (p.tipo === 'DIAS') return `${p.ayuda} Por defecto: ${textoDias(p.defecto)}.`;
   return `${p.ayuda} Entre ${p.minimo} y ${textoValor(p, p.maximo)}. Por defecto: ${textoValor(p, p.defecto)}.`;
 }
 
@@ -90,17 +103,46 @@ function actualizarBotonDefecto(p) {
   form.querySelector(`[data-defecto="${p.clave}"]`).hidden = valorDelCampo(p) === p.defecto;
 }
 
+// Una casilla por día; al tildar o destildar, el campo oculto queda con los días elegidos, en orden.
+function casillasDeDias(p, oculto) {
+  const grupo = el('div', '', { class: 'dias-semana', role: 'group', 'aria-label': p.nombre });
+  const casillas = DIAS.map((nombre, i) => {
+    const etiqueta = el('label', '', { class: 'casilla' });
+    const casilla = el('input', '', { type: 'checkbox', value: String(i + 1), 'aria-label': nombre });
+    casilla.addEventListener('change', () => {
+      oculto.value = casillas.filter((c) => c.checked).map((c) => c.value).join(',');
+      actualizarBotonDefecto(p);
+    });
+    etiqueta.append(casilla, ' ' + nombre.charAt(0).toUpperCase() + nombre.slice(1));
+    return casilla;
+  });
+  // Cuando el campo oculto cambia desde afuera (el valor por defecto), las casillas lo siguen.
+  const marcar = () => {
+    const elegidos = oculto.value.split(',');
+    casillas.forEach((c) => { c.checked = elegidos.includes(c.value); });
+  };
+  oculto.addEventListener('dias', marcar);
+  grupo.append(...casillas.map((c) => c.parentElement));
+  return { grupo, marcar };
+}
+
 function campo(p) {
   const id = 'p-' + p.clave;
   const caja = el('div', '', { class: 'campo parametro' });
 
-  const etiqueta = el('label', p.nombre, { for: id });
+  // Los días no tienen un solo campo para enfocar: su nombre es el del grupo de casillas.
+  const etiqueta = p.tipo === 'DIAS' ? el('p', p.nombre, { class: 'nombre-parametro' }) : el('label', p.nombre, { for: id });
   const fila = el('div', '', { class: 'valor-parametro' });
   const input = entrada(p, id);
   if (p.tipo === 'TEXTO') caja.classList.add('parametro-texto');
   input.value = String(p.valor);
   input.setAttribute('aria-describedby', `ayuda-${p.clave} error-${p.clave}`);
   fila.append(input);
+  if (p.tipo === 'DIAS') {
+    const { grupo, marcar } = casillasDeDias(p, input);
+    fila.append(grupo);
+    marcar();
+  }
   if (p.unidad) fila.append(el('span', p.unidad, { class: 'unidad' }));
 
   const ayuda = el('p', textoAyuda(p), {
@@ -112,8 +154,9 @@ function campo(p) {
   });
   botonDefecto.addEventListener('click', () => {
     input.value = String(p.defecto);
+    input.dispatchEvent(new Event('dias'));   // los días: que las casillas lo muestren
     actualizarBotonDefecto(p);
-    input.focus();
+    if (p.tipo !== 'DIAS') input.focus();
   });
   input.addEventListener('input', () => actualizarBotonDefecto(p));
 

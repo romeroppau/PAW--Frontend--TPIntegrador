@@ -20,7 +20,6 @@ function h(tag, texto = '', atributos = {}, hijos = []) {
 }
 
 // El número es el que cargó la veterinaria en Configuración: lo cambia aplicarContacto() al dibujar la barra.
-const WA_TURNO = 'https://wa.me/5491139010486?text=Hola%2C%20quiero%20solicitar%20un%20turno';
 
 /**
  * Menú de cada rol. Cada sección: [id, título, descripción, enlaces]; cada enlace: [texto, destino]
@@ -81,9 +80,9 @@ export const MENUS = {
         ['Historial clínico y facturas', '/cliente/historial.html'],
         ['Calendario sanitario', '/cliente/calendario.html']]],
       ['turnos', 'Turnos', 'Tus turnos y cómo pedir uno.', [
+        ['Pedir turno', '/cliente/pedir-turno.html'],
         ['Mis turnos', '/cliente/turnos.html'],
-        ['Ver descuentos', '/cliente/descuentos.html'],
-        ['Pedir turno por WhatsApp', WA_TURNO, true]]],
+        ['Ver descuentos', '/cliente/descuentos.html']]],
       // Tienda (24/11): promociones, catálogo y Mis compras (antes estaba en Mi cuenta).
       ['tienda', 'Tienda', 'Productos para tu mascota y tus compras.', [
         ['Promociones', '/catalogo/promociones.html'],
@@ -113,6 +112,11 @@ export const MENUS = {
       ['publicaciones', 'Mis publicaciones', 'Publicá animales, elegí adoptantes y seguí cada adopción.', [
         ['Publicaciones, postulantes y adopciones', '/rescatista/publicaciones.html'],
         ['Mis mascotas', '/cliente/mascotas.html']]],
+      // Turnos (devolución del 29/11): los de los animales que tiene a cargo, como un cliente.
+      ['turnos', 'Turnos', 'Los turnos de los animales que tenés a cargo.', [
+        ['Pedir turno', '/cliente/pedir-turno.html'],
+        ['Mis turnos', '/cliente/turnos.html'],
+        ['Ver descuentos', '/cliente/descuentos.html']]],
       ['tienda', 'Tienda', 'También podés comprar en la tienda.', [
         ['Promociones', '/catalogo/promociones.html'],
         ['Ver catálogo de productos', '/catalogo/catalogo.html', false, [

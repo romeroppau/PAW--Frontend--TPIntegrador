@@ -149,3 +149,30 @@ test('la barra tiene "Reseñas": el cliente escribe y ve; la veterinaria solo ve
   await page.goto('/paneles/panel-administrador.html');
   await expect(page.locator('#menu-resenas a')).toHaveText(['Ver reseñas']);
 });
+
+test('si el cliente ya escribió este mes, ve el aviso con la fecha en vez de "Escribir una reseña"', async ({ page }) => {
+  await simularSesion(page, CLIENTE);
+  await page.route('**/api/resenas?*', (route) =>
+    responderJson(route, {
+      resumen: RESUMEN,
+      datos: [resena(105, 5, { propia: true, fecha: '2026-11-10 10:00:00' })],
+      pagina: 1, por_pagina: 3, hay_mas: false,
+      mia_del_mes: { id: 105, fecha: '2026-11-10 10:00:00' },
+    }));
+
+  await page.goto('/resenas/resenas.html');
+  await expect(page.locator('#accion-escribir')).toContainText('Ya dejaste tu reseña de este mes (el 10/11/2026). Si querés cambiarla, borrala y escribí otra.');
+  await expect(page.locator('#accion-escribir a')).toHaveCount(0);
+});
+
+test('en escribir reseña, un 409 muestra el aviso de una por mes', async ({ page }) => {
+  await simularSesion(page, CLIENTE);
+  await page.route('**/api/resenas', (route) =>
+    responderJson(route, { error: 'Ya dejaste tu reseña de este mes. Si querés cambiarla, borrala y escribí otra', campos: {} }, 409));
+
+  await page.goto('/resenas/escribir.html');
+  await page.locator('label[for="estrella-5"]').click();
+  await page.getByLabel('Tu opinión').fill('Excelente atención.');
+  await page.getByRole('button', { name: 'Publicar reseña' }).click();
+  await expect(page.locator('#error-general')).toHaveText('Ya dejaste tu reseña de este mes. Si querés cambiarla, borrala y escribí otra');
+});

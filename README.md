@@ -41,7 +41,8 @@ Este repositorio tiene solo el **frontend**. Consume la API JSON de los demás m
 | `paneles/panel-cliente.html` | **Mi panel**: accesos a todo lo del cliente y las secciones de la portada |
 | `cliente/mascotas.html`, `cliente/mascota.html` | Sus mascotas: alta, edición, foto y ficha |
 | `cliente/historial.html`, `cliente/calendario.html` | Historia clínica y calendario sanitario de cada mascota |
-| `cliente/turnos.html` | Turnos próximos y anteriores, con filtros (incluye los turnos de chequeo de adopción) |
+| `cliente/pedir-turno.html` | **Pedir turno**: elige la mascota, los motivos (las vacunas del calendario), el día en un calendario y un horario libre, o «Ver los turnos más próximos». Los horarios salen de la duración de los motivos y de los días y el horario de Configuración. El turno queda Programado sin aprobación |
+| `cliente/turnos.html` | Turnos próximos y anteriores, con filtros (incluye los turnos de chequeo de adopción). Cancela sus turnos programados hasta las horas antes que configuró la veterinaria |
 | `cliente/factura.html` | Factura de una consulta |
 | `cliente/descuentos.html` | Turnos con descuento (franjas promocionadas) |
 | `tienda/carrito.html`, `tienda/compra.html`, `tienda/compras.html`, `tienda/factura.html` | Carrito, pago con Mercado Pago, mis compras, cancelación y factura |
@@ -61,14 +62,14 @@ Este repositorio tiene solo el **frontend**. Consume la API JSON de los demás m
 | Pantalla | Qué hace |
 | --- | --- |
 | `paneles/panel-administrador.html` | **Mi panel** de la veterinaria, con menús desplegables por tema |
-| `panel/agenda.html`, `panel/consulta.html` | Agenda del día, carga y reprogramación de turnos, atención de la consulta y factura |
+| `panel/agenda.html`, `panel/consulta.html` | Agenda del día, carga y reprogramación de turnos, atención de la consulta y factura. Botón **Urgencia**: atiende sin turno (mascota cargada o nueva, y el dueño sin cuenta queda sin activar), con fecha y hora opcionales (nunca futuras), y abre la consulta. Con un formulario abierto se ve solo el formulario |
 | `panel/clientes.html`, `panel/cliente.html` | Clientes, rescatistas a aprobar y la ficha de cada cliente con sus mascotas |
 | `panel/productos.html`, `panel/producto-form.html`, `panel/movimientos.html` | ABM de productos, stock y movimientos |
 | `panel/insumos.html`, `panel/insumo-form.html`, `panel/insumo-movimientos.html` | Insumos internos, retiro manual, "ya pedido" y movimientos |
 | `panel/ventas.html` | Ventas de la tienda y entregas |
 | `panel/adopciones.html`, `panel/adopcion.html` | Moderación de publicaciones (las pendientes primero), seguimiento, turno de chequeo y cierre de la adopción |
 | `panel/reportes.html` | Reportes de ventas, turnos y stock, y las sugerencias del motor (qué promocionar y qué liquidar) |
-| `panel/configuracion.html` | Horario, plazos de la tienda, reintegros, días de aviso y stock bajo |
+| `panel/configuracion.html` | Horario y días que se atiende, duración de cada motivo del turno, hasta cuándo cancela el cliente, plazos de la tienda, reintegros, días de aviso y stock bajo |
 
 ### En todas las páginas con sesión
 
@@ -167,7 +168,7 @@ Un servidor estático no reenvía `/api/`, así que sin backend las pantallas mu
 
 ## Pruebas
 
-Las pruebas de punta a punta usan **Playwright**: abren las páginas en un navegador real y simulan las respuestas de la API, así no dependen del backend ni de la base. Están en `pruebas-e2e/tests/` (24 archivos: portada, catálogo, tienda, promociones, mascotas, ficha, calendario, turnos del cliente, agenda, consulta, adopciones, reseñas, reportes, configuración, cuenta, verificación del WhatsApp, notificaciones, panel, formularios y más).
+Las pruebas de punta a punta usan **Playwright**: abren las páginas en un navegador real y simulan las respuestas de la API, así no dependen del backend ni de la base. Están en `pruebas-e2e/tests/` (37 archivos: portada, catálogo, tienda, promociones, mascotas, ficha, calendario, turnos del cliente, pedir turno, agenda, urgencias, consulta, adopciones, reseñas, reportes, configuración, cuenta, verificación del WhatsApp, notificaciones, panel, formularios y más).
 
 ```bash
 cd pruebas-e2e
@@ -228,3 +229,17 @@ Vercel publica el sitio y se actualiza solo con cada cambio que entra a `dev` (s
 - [Reportes](https://github.com/romeroppau/PAW--Reportes--TPIntegrador)
 
 Contratos de la API: [ApiGateway](https://github.com/romeroppau/PAW--ApiGateway--TPIntegrador/blob/main/api/CONTRATO_API_ApiGateway.md) y la carpeta `docs/api/` de cada módulo.
+
+## Uso de inteligencia artificial
+
+Usamos **Claude Code** (de Anthropic), con el modelo **Claude Opus 5.5**, como asistente de programación.
+
+**Para qué la usamos:** para escribir y revisar código, pruebas (PHPUnit, la integración del Gateway y Playwright) y documentación (contratos de la API, README y DECISIONES.md).
+
+**Qué decidimos nosotros:** qué hace el sistema y cómo tiene que funcionar. Las reglas quedaron escritas en [DECISIONES.md](https://github.com/romeroppau/PAW--ApiGateway--TPIntegrador/blob/main/DECISIONES.md).
+
+**Cómo lo revisamos:** nada entró a `dev` sin las pruebas unitarias, la integración completa del Gateway y las pruebas de Playwright en verde en GitHub Actions. Además, probamos las pantallas a mano antes de mergear.
+
+**Cómo se ve en el historial:** cada commit hecho con ayuda de la IA termina con la línea `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Para listarlos: `git log --grep="Co-Authored-By: Claude"`.
+
+**En este repo** la usamos desde el 18/11/2026, en la tienda, Configuración, los turnos (pedir turno, agenda y urgencias), el calendario, las notificaciones, Mis datos, las reseñas y sus pruebas de Playwright.

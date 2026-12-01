@@ -1153,7 +1153,10 @@ test('con el adoptante ya elegido, la rescatista ve "Ver adoptante elegido" con 
 test('el panel de la rescatista tiene las secciones de la portada y la Tienda con sus categorías', async ({ page }) => {
   await simularSesion(page, RESCATISTA);
   await page.goto('/paneles/panel-rescatista.html');
-  await expect(page.getByRole('link', { name: 'Reservar turno' })).toBeVisible();
+  // También pide turno por la web (devolución del 29/11), y tiene el menú Turnos.
+  await expect(page.getByRole('link', { name: 'Pedir turno', exact: true })).toHaveAttribute('href', '/cliente/pedir-turno.html');
+  await page.locator('#menu-turnos summary').click();
+  await expect(page.locator('#menu-turnos .panel-opciones').getByRole('link')).toHaveText(['Pedir turno', 'Mis turnos', 'Ver descuentos']);
   // En celular la portada oculta la ubicación (como en el panel del cliente): solo se pide que esté.
   await expect(page.getByRole('heading', { name: '¿Dónde nos encontramos?', includeHidden: true })).toBeAttached();
   await expect(page.getByRole('heading', { name: 'Nuestros servicios' })).toBeVisible();

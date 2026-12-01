@@ -11,6 +11,7 @@
 // api() es la función común de fetch del Rol 4 (js/api.js). Si el backend responde un error,
 // lanza {estado, datos}, donde datos es el JSON de error ({"error": "...", "campos": {...}}).
 import { api } from '/js/api.js';
+import { destinoAnterior } from '/js/volver.js';
 
 // A dónde ir después de registrarse (el registro deja la sesión iniciada). Igual que en login.js.
 const HOME_POR_ROL = {
@@ -53,8 +54,9 @@ formulario.addEventListener('submit', async (evento) => {
 
     const datos = await api(formulario.dataset.endpoint, { metodo: 'POST', cuerpo });
 
-    // 201: la cuenta se creó y la sesión quedó iniciada.
-    window.location.href = HOME_POR_ROL[datos.rol] ?? '/index.html';
+    // 201: la cuenta se creó y la sesión quedó iniciada. Si venía de una página (?volver=, por ejemplo
+    // «Pedir turno»), sigue ahí; si no, a su panel.
+    window.location.href = destinoAnterior() ?? HOME_POR_ROL[datos.rol] ?? '/index.html';
   } catch (error) {
     if (!error.datos) {
       // No hubo respuesta: no hay conexión, o el servidor está dormido o caído.

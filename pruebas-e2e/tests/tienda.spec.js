@@ -715,7 +715,9 @@ test('ventas: entregados y cancelados de los últimos 30 días, con filtro por f
 test('un cliente no entra a las ventas de la veterinaria', async ({ page }) => {
   await simularSesion(page, CLIENTE);
   await page.goto('/panel/ventas.html');
-  await expect(page).toHaveURL(/\/login\/login\.html/);
+  await expect(page).toHaveURL(/\/panel\/ventas\.html$/);
+  await expect(page.locator('main')).toContainText('No tenés permiso para ver esto');
+  await expect(page.getByRole('link', { name: 'Volver al panel' })).toHaveAttribute('href', '/paneles/panel-cliente.html');
 });
 
 test('el panel del rescatista tiene acceso a la tienda (también compra)', async ({ page }) => {
